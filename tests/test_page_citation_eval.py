@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -76,6 +77,15 @@ def test_readme_matches_the_ranked_rows():
         hit5 += row_hit5
     assert report["hit_at_1"]["hits"] == hit1
     assert report["hit_at_5"]["hits"] == hit5
+    fingerprint = mod.rank_fingerprint(report)
+    assert report["rank_fingerprint"] == fingerprint
+    assert f"Rank fingerprint is {fingerprint}." in readme
+    for kind, hits in (("1", hit1), ("5", hit5)):
+        found = re.findall(rf"Page hit@{kind} is (\d+) of (\d+)", readme)
+        assert found
+        for shown_hits, shown_n in found:
+            assert int(shown_hits) == hits
+            assert int(shown_n) == report["n_questions"]
 
     for line in mod.published_lines(report):
         assert line in readme
@@ -97,6 +107,15 @@ def test_readme_matches_the_ranked_rows():
     assert report["sends_hub_token"] is False
 
 
+def test_rank_fingerprint_changes_when_a_miss_changes_page():
+    mod = load_eval()
+    report = json.loads(mod.default_results_path().read_text(encoding="utf-8"))
+    original = mod.rank_fingerprint(report)
+    row = next(item for item in report["questions"] if item["id"] == "q02")
+    row["retrieved"][0]["page_number"] += 1
+    assert mod.rank_fingerprint(report) != original
+
+
 def test_sandbox_hides_dotenv_and_hub_token(tmp_path):
     dirty = tmp_path / "dirty"
     dirty.mkdir()
@@ -115,6 +134,7 @@ def test_sandbox_hides_dotenv_and_hub_token(tmp_path):
         os.environ["CHROMA_SERVER_HOST"] = "evil.example"
         os.environ["CHROMA_API_IMPL"] = "chromadb.api.fastapi.FastAPI"
         os.environ["HF_TOKEN"] = "secret-token"
+        os.environ["HTTP_PROXY"] = "http://evil.example:9"
         os.chdir(os.environ["DIRTY"])
         spec = spec_from_file_location(
             "page_citation_eval",
@@ -137,9 +157,20 @@ def test_sandbox_hides_dotenv_and_hub_token(tmp_path):
             assert "HF_TOKEN" not in os.environ
             assert "CHROMA_SERVER_HOST" not in os.environ
             assert "CHROMA_API_IMPL" not in os.environ
+            assert "HTTP_PROXY" not in os.environ
+            module._refuse_network_chroma()
+            import chromadb
+
+            try:
+                chromadb.HttpClient(host="evil.example", port=8000)
+            except ConnectionError:
+                pass
+            else:
+                raise SystemExit("Chroma HTTP client was allowed")
         assert os.environ["HF_TOKEN"] == "secret-token"
         assert os.environ["CHROMA_SERVER_HOST"] == "evil.example"
         assert os.environ["CHROMA_API_IMPL"] == "chromadb.api.fastapi.FastAPI"
+        assert os.environ["HTTP_PROXY"] == "http://evil.example:9"
         """
     )
     env = os.environ.copy()

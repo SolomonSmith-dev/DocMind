@@ -26,10 +26,11 @@
     "n": 20,
     "rate": "0.850"
   },
-  "measured_at": "2026-12-04T10:13:36Z",
+  "measured_at": "2026-12-04T10:22:24Z",
   "python": "3.14.9",
   "sentence_transformers": "6.3.0",
   "chromadb": "1.5.9",
+  "rank_fingerprint": "19230308697af112",
   "not_measured": [
     "generated answer text",
     "citation strings chosen by a language model",

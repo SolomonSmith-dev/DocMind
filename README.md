@@ -15,14 +15,14 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 | Claim | Check |
 |---|---|
-| 126 tests, all passing | `pytest -q` prints `126 passed` (Python 3.14.9, run 2026-12-04). Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 5, rerank 9, retrieval 8, security 13, session 16, upload 5 |
+| 127 tests, all passing | `pytest -q` prints `127 passed` (Python 3.14.9, run 2026-12-04). Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
 | CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
 | Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
 
 ## Page-citation eval
 
-Measured 2026-12-04T10:13:36Z with `python evals/page_citation.py`. Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. The corpus has 44 pages and 124 chunks. A second run on the same machine produced the same hits.
+Measured 2026-12-04T10:22:24Z with `python evals/page_citation.py`. Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Rank fingerprint is 19230308697af112. The corpus has 44 pages and 124 chunks. A second run on the same machine produced the same hits and the same fingerprint.
 
 This score is retrieval only. It does not score a generated answer. `ingest_pdf` chunked each eval PDF (500 characters, overlap 50), `store_chunks` embedded the chunks, and `retrieve_chunks` returned the top 5. A hit is a chunk whose file name and page number match the gold page. The embedding model was all-MiniLM-L6-v2. Ollama was not called. Re-ranking was off. ChromaDB was in-process (ephemeral), not a server on port 8000. The score process does not read a .env file and does not send a Hugging Face token. Hub requests are refused and the local all-MiniLM-L6-v2 cache is used.
 
@@ -141,7 +141,7 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 126 tests
+pytest -q                    # 127 tests
 ruff check src/ tests/ evals/
 ruff format --check src/ tests/ evals/
 cd web && npm run test:e2e   # needs the API on :8000

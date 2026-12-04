@@ -7,6 +7,7 @@ checks whether retrieve_chunks returns the gold page. No language model.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import json
 import os
@@ -232,6 +233,22 @@ def hit_at_k(
     )
 
 
+def rank_fingerprint(report: dict) -> str:
+    """Hash of every stored rank. A page change changes the hash."""
+    lines = []
+    for row in report["questions"]:
+        parts = [row["id"]]
+        for item in row["retrieved"]:
+            score = json.dumps(item["score"])
+            parts.append(
+                f"{item['rank']}:{item['source_filename']}:"
+                f"{item['page_number']}:{score}"
+            )
+        lines.append(" ".join(parts))
+    digest = hashlib.sha256("\n".join(lines).encode()).hexdigest()
+    return digest[:16]
+
+
 def published_lines(report: dict) -> list[str]:
     n = report["n_questions"]
     hit5 = report["hit_at_5"]["hits"]
@@ -239,6 +256,7 @@ def published_lines(report: dict) -> list[str]:
     return [
         f"Page hit@5 is {hit5} of {n}.",
         f"Page hit@1 is {hit1} of {n}.",
+        f"Rank fingerprint is {report['rank_fingerprint']}.",
     ]
 
 
@@ -261,6 +279,21 @@ def measurement_sandbox() -> Iterator[Path]:
             previous_env[key] = os.environ.pop(key)
     for key in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
         if key not in previous_env and key in os.environ:
+            previous_env[key] = os.environ.pop(key)
+    proxy_names = {
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "SOCKS_PROXY",
+        "SOCKS5_PROXY",
+        "WS_PROXY",
+        "WSS_PROXY",
+    }
+    for key in list(os.environ):
+        if key in previous_env:
+            continue
+        if key.upper() in proxy_names or key.upper().endswith("_PROXY"):
             previous_env[key] = os.environ.pop(key)
     for key in (
         "HF_HUB_DISABLE_IMPLICIT_TOKEN",
@@ -318,6 +351,21 @@ def _assert_hub_token_blocked() -> None:
         raise RuntimeError("Hugging Face would send a token")
 
 
+def _refuse_network_chroma() -> None:
+    """Make Chroma's HTTP constructors raise before they open a connection.
+
+    retrieve_chunks calls get_client, and get_client tries HttpClient first.
+    A proxy can turn that attempt into HTTP requests before the fallback.
+    """
+    import chromadb
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise ConnectionError("page-citation eval refuses a Chroma HTTP client")
+
+    chromadb.HttpClient = refuse
+    chromadb.AsyncHttpClient = refuse
+
+
 def _require_local_chroma() -> str:
     """Return the in-process API name. Refuse a networked client.
 
@@ -367,6 +415,7 @@ def run_measurement(top_k: int = 5) -> dict:
     # do not read a .env file or a Hub token.
     with measurement_sandbox() as tmp:
         _assert_hub_token_blocked()
+        _refuse_network_chroma()
         from docmind.core.embedding import generate_embeddings
         from docmind.core.retrieval import reset_client, retrieve_chunks, store_chunks
 
@@ -457,6 +506,7 @@ def run_measurement(top_k: int = 5) -> dict:
         finally:
             reset_client()
 
+    rows = json.loads(json.dumps(rows))
     n = len(rows)
     hit1 = sum(1 for row in rows if row["hit_at_1"])
     hit5 = sum(1 for row in rows if row["hit_at_5"])
@@ -490,6 +540,7 @@ def run_measurement(top_k: int = 5) -> dict:
         "python": platform.python_version(),
         "sentence_transformers": version("sentence-transformers"),
         "chromadb": version("chromadb"),
+        "rank_fingerprint": rank_fingerprint({"questions": rows}),
         "not_measured": [
             "generated answer text",
             "citation strings chosen by a language model",
