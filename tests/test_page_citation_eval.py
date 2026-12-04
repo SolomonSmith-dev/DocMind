@@ -2,6 +2,10 @@
 
 import importlib.util
 import json
+import os
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,10 +58,24 @@ def test_repeated_evidence_is_rejected():
     assert any("repeats an evidence string" in error for error in errors)
 
 
-def test_readme_matches_the_measured_results():
+def test_readme_matches_the_ranked_rows():
     mod = load_eval()
     report = json.loads(mod.default_results_path().read_text(encoding="utf-8"))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    hit1 = 0
+    hit5 = 0
+    for row in report["questions"]:
+        retrieved = [
+            (item["source_filename"], item["page_number"]) for item in row["retrieved"]
+        ]
+        row_hit1 = mod.hit_at_k(retrieved, row["document"], row["gold_page"], 1)
+        row_hit5 = mod.hit_at_k(retrieved, row["document"], row["gold_page"], 5)
+        assert row["hit_at_1"] is row_hit1
+        assert row["hit_at_5"] is row_hit5
+        hit1 += row_hit1
+        hit5 += row_hit5
+    assert report["hit_at_1"]["hits"] == hit1
+    assert report["hit_at_5"]["hits"] == hit5
 
     for line in mod.published_lines(report):
         assert line in readme
@@ -73,3 +91,66 @@ def test_readme_matches_the_measured_results():
     assert "does not score a generated answer" in readme
     assert f"{report['n_pages']} pages" in readme
     assert "python evals/page_citation.py" in readme
+    assert "does not read a .env file" in readme
+    assert "does not send a Hugging Face token" in readme
+    assert report["reads_dotenv"] is False
+    assert report["sends_hub_token"] is False
+
+
+def test_sandbox_hides_dotenv_and_hub_token(tmp_path):
+    dirty = tmp_path / "dirty"
+    dirty.mkdir()
+    (dirty / ".env").write_text(
+        "CHROMA_SERVER_HOST=evil.example\n"
+        "CHROMA_API_IMPL=chromadb.api.fastapi.FastAPI\n"
+        "HF_TOKEN=secret-token\n",
+        encoding="utf-8",
+    )
+    script = textwrap.dedent(
+        """
+        import os
+        import sys
+        from importlib.util import module_from_spec, spec_from_file_location
+
+        os.environ["CHROMA_SERVER_HOST"] = "evil.example"
+        os.environ["CHROMA_API_IMPL"] = "chromadb.api.fastapi.FastAPI"
+        os.environ["HF_TOKEN"] = "secret-token"
+        os.chdir(os.environ["DIRTY"])
+        spec = spec_from_file_location(
+            "page_citation_eval",
+            os.path.join(os.environ["REPO"], "evals", "page_citation.py"),
+        )
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with module.measurement_sandbox():
+            from chromadb.config import Settings
+            from huggingface_hub.utils import get_token_to_send
+            import huggingface_hub.constants as hub_constants
+
+            settings = Settings()
+            impl = (settings.chroma_api_impl or "").lower()
+            assert settings.chroma_server_host in (None, "")
+            assert "fastapi" not in impl
+            assert "http" not in impl
+            assert hub_constants.HF_HUB_DISABLE_IMPLICIT_TOKEN is True
+            assert get_token_to_send(None) is None
+            assert "HF_TOKEN" not in os.environ
+            assert "CHROMA_SERVER_HOST" not in os.environ
+            assert "CHROMA_API_IMPL" not in os.environ
+        assert os.environ["HF_TOKEN"] == "secret-token"
+        assert os.environ["CHROMA_SERVER_HOST"] == "evil.example"
+        assert os.environ["CHROMA_API_IMPL"] == "chromadb.api.fastapi.FastAPI"
+        """
+    )
+    env = os.environ.copy()
+    env["DIRTY"] = str(dirty)
+    env["REPO"] = str(ROOT)
+    completed = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=dirty,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr + completed.stdout

@@ -9,10 +9,13 @@ from __future__ import annotations
 import argparse
 import inspect
 import json
+import os
 import platform
 import re
 import sys
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -243,38 +246,158 @@ def _fraction(hits: int, n: int) -> dict[str, int | str]:
     return {"hits": hits, "n": n, "rate": f"{hits / n:.3f}"}
 
 
+@contextmanager
+def measurement_sandbox() -> Iterator[Path]:
+    """Run with no repo .env, no Chroma env vars, and no Hub token.
+
+    Chroma's Settings reads `./.env` from the process working directory.
+    Hugging Face sends a cached token unless implicit tokens are disabled
+    before `huggingface_hub` is imported.
+    """
+    previous_cwd = Path.cwd()
+    previous_env: dict[str, str | None] = {}
+    for key in list(os.environ):
+        if key.upper().startswith("CHROMA"):
+            previous_env[key] = os.environ.pop(key)
+    for key in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        if key not in previous_env and key in os.environ:
+            previous_env[key] = os.environ.pop(key)
+    for key in (
+        "HF_HUB_DISABLE_IMPLICIT_TOKEN",
+        "HF_HUB_DISABLE_TELEMETRY",
+        "HF_HUB_OFFLINE",
+    ):
+        if key not in previous_env:
+            previous_env[key] = os.environ.get(key)
+        os.environ[key] = "1"
+
+    with tempfile.TemporaryDirectory(prefix="docmind-page-citation-") as tmp_name:
+        sandbox = Path(tmp_name)
+        os.chdir(sandbox)
+        try:
+            if (sandbox / ".env").exists():
+                raise RuntimeError("score sandbox contains a .env file")
+            yield sandbox
+        finally:
+            try:
+                os.chdir(previous_cwd)
+            finally:
+                for key, value in previous_env.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+
+def _assert_hub_token_blocked() -> None:
+    """Fail before embedding import if a token or a .env file is still visible."""
+    if (Path.cwd() / ".env").exists():
+        raise RuntimeError("score process working directory contains a .env file")
+    leaked = [
+        key
+        for key in os.environ
+        if key.upper().startswith("CHROMA")
+        or key in {"HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"}
+    ]
+    if leaked:
+        raise RuntimeError("score process still has Chroma or Hub token env vars")
+    for key in (
+        "HF_HUB_DISABLE_IMPLICIT_TOKEN",
+        "HF_HUB_DISABLE_TELEMETRY",
+        "HF_HUB_OFFLINE",
+    ):
+        if os.environ.get(key) != "1":
+            raise RuntimeError(f"{key} is not set for the score process")
+
+    import huggingface_hub.constants as hub_constants
+    from huggingface_hub.utils import get_token_to_send
+
+    if hub_constants.HF_HUB_DISABLE_IMPLICIT_TOKEN is not True:
+        raise RuntimeError("Hugging Face implicit token is still enabled")
+    if get_token_to_send(None) is not None:
+        raise RuntimeError("Hugging Face would send a token")
+
+
+def _require_local_chroma() -> str:
+    """Return the in-process API name. Refuse a networked client.
+
+    HttpClient and EphemeralClient both return chromadb.api.client.Client.
+    The API implementation on the client settings is what selects the server.
+    """
+    from chromadb.api.base_http_client import BaseHTTPClient
+
+    from docmind.core.retrieval import get_client
+
+    client = get_client(host=CHROMA_HOST, port=CHROMA_PORT)
+    try:
+        settings = client._system.settings
+        server = client._server
+    except AttributeError as exc:
+        raise RuntimeError("could not read the Chroma client settings") from exc
+    impl = settings.chroma_api_impl or ""
+    local_impls = {
+        "chromadb.api.rust.RustBindingsAPI",
+        "chromadb.api.segment.SegmentAPI",
+    }
+    http_server = isinstance(server, BaseHTTPClient)
+    if (
+        impl not in local_impls
+        or settings.is_persistent
+        or bool(settings.chroma_server_host)
+        or http_server
+    ):
+        raise RuntimeError(
+            "refusing a networked Chroma client: "
+            f"impl={impl} persistent={bool(settings.is_persistent)} "
+            f"has_host={bool(settings.chroma_server_host)} "
+            f"http_server={http_server}"
+        )
+    return impl
+
+
 def run_measurement(top_k: int = 5) -> dict:
     """Ingest the corpus and score retrieval. Raises if a gold label is wrong."""
-    from docmind.core.embedding import generate_embeddings
-    from docmind.core.retrieval import reset_client, retrieve_chunks, store_chunks
-
     questions = load_questions(questions_path())
     pages_by_doc = source_pages_by_doc(corpus_dir())
     source_errors = gold_errors(questions, pages_by_doc)
     if source_errors:
         raise RuntimeError("gold labels failed:\n" + "\n".join(source_errors))
 
-    model_name = inspect.signature(generate_embeddings).parameters["model_name"].default
-    retrieve_default = inspect.signature(retrieve_chunks).parameters["top_k"].default
-    if retrieve_default != 5:
-        raise RuntimeError(
-            f"retrieve_chunks top_k default is {retrieve_default}, not 5"
+    # Sandbox before the embedding and Chroma imports so those libraries
+    # do not read a .env file or a Hub token.
+    with measurement_sandbox() as tmp:
+        _assert_hub_token_blocked()
+        from docmind.core.embedding import generate_embeddings
+        from docmind.core.retrieval import reset_client, retrieve_chunks, store_chunks
+
+        model_name = (
+            inspect.signature(generate_embeddings).parameters["model_name"].default
         )
-    if top_k != retrieve_default:
-        raise RuntimeError(f"this eval reports top_k {retrieve_default}, not {top_k}")
+        retrieve_default = (
+            inspect.signature(retrieve_chunks).parameters["top_k"].default
+        )
+        if retrieve_default != 5:
+            raise RuntimeError(
+                f"retrieve_chunks top_k default is {retrieve_default}, not 5"
+            )
+        if top_k != retrieve_default:
+            raise RuntimeError(
+                f"this eval reports top_k {retrieve_default}, not {top_k}"
+            )
 
-    chunk_size = inspect.signature(ingest_pdf).parameters["chunk_size"].default
-    chunk_overlap = inspect.signature(ingest_pdf).parameters["chunk_overlap"].default
+        chunk_size = inspect.signature(ingest_pdf).parameters["chunk_size"].default
+        chunk_overlap = (
+            inspect.signature(ingest_pdf).parameters["chunk_overlap"].default
+        )
 
-    reset_client()
-    try:
-        with tempfile.TemporaryDirectory(prefix="docmind-page-citation-") as tmp_name:
-            tmp = Path(tmp_name)
+        reset_client()
+        try:
             extracted = extracted_text_by_doc(pages_by_doc, tmp)
             pdf_errors = check_extracted_evidence(questions, extracted)
             if pdf_errors:
                 raise RuntimeError("PDF check failed:\n" + "\n".join(pdf_errors))
 
+            chroma_client = _require_local_chroma()
             total_chunks = 0
             total_pages = 0
             for name in pages_by_doc:
@@ -331,8 +454,8 @@ def run_measurement(top_k: int = 5) -> dict:
                         ],
                     }
                 )
-    finally:
-        reset_client()
+        finally:
+            reset_client()
 
     n = len(rows)
     hit1 = sum(1 for row in rows if row["hit_at_1"])
@@ -349,7 +472,10 @@ def run_measurement(top_k: int = 5) -> dict:
         "llm_called": False,
         "ollama_called": False,
         "rerank_called": False,
+        "reads_dotenv": False,
+        "sends_hub_token": False,
         "embedding_model": model_name,
+        "chroma_client": chroma_client,
         "top_k": top_k,
         "chunk_size": chunk_size,
         "chunk_overlap": chunk_overlap,

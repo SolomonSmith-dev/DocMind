@@ -21,4 +21,4 @@ python evals/page_citation.py --check-only
 python evals/page_citation.py
 ```
 
-The score run downloads `all-MiniLM-L6-v2` on first use (local weights, no API key) and uses in-process ChromaDB. It does not connect to port 8000.
+The score run changes to an empty directory before it imports ChromaDB or the embedding library, drops `CHROMA_*` and Hub token variables, and sets `HF_HUB_OFFLINE=1` plus `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`. It does not read a .env file and does not send a Hugging Face token. It uses a local cache of `all-MiniLM-L6-v2` and in-process ChromaDB. If those weights are not already cached, the run stops. It does not connect to port 8000.
