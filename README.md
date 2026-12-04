@@ -15,10 +15,27 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 | Claim | Check |
 |---|---|
-| 113 tests, all passing | `pytest -q` prints `113 passed` (Python 3.11, run 2026-11-03). Files under `tests/`: ask 14, auth 11, confidence 22, formats 8, health 2, ingest 6, rerank 9, retrieval 8, security 13, session 15, upload 5 |
+| 127 tests, all passing | `pytest -q` prints `127 passed` (Python 3.14.9, run 2026-12-04). Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
 | CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
-| Not measured | Retrieval quality. There is no eval set yet; nothing here claims an accuracy number |
+| Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
+
+## Page-citation eval
+
+Measured 2026-12-04T10:22:24Z with `python evals/page_citation.py`. Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Rank fingerprint is 19230308697af112. The corpus has 44 pages and 124 chunks. A second run on the same machine produced the same hits and the same fingerprint.
+
+This score is retrieval only. It does not score a generated answer. `ingest_pdf` chunked each eval PDF (500 characters, overlap 50), `store_chunks` embedded the chunks, and `retrieve_chunks` returned the top 5. A hit is a chunk whose file name and page number match the gold page. The embedding model was all-MiniLM-L6-v2. Ollama was not called. Re-ranking was off. ChromaDB was in-process (ephemeral), not a server on port 8000. The score process does not read a .env file and does not send a Hugging Face token. Hub requests are refused and the local all-MiniLM-L6-v2 cache is used.
+
+The texts are public-domain excerpts. Gold pages are pages of the PDFs built for this eval, not pages of a historical printing. Each evidence string was checked against the extracted page text and appears on that page only. Sources and the runner are in `evals/`. The full per-question record is `evals/results/page_citation.json` (Python 3.14.9, sentence-transformers 6.3.0, chromadb 1.5.9).
+
+Three questions reuse a distinctive phrase from the gold page. q03 asks for "the most common and durable source of factions." q04 asks for "no cure for the mischiefs of faction." q13 asks about "the judicial power of the United States." Those phrases are on the gold page, so the question sits closer to that page than a paraphrase would.
+
+Five gold pages are one chunk because they are shorter than the 500-character chunk: q01, q12, q13, q14, and q15. Fourteen of the 44 pages are one chunk. The Gettysburg Address is a single page, so any chunk from that file is the gold page.
+
+```bash
+python evals/page_citation.py --check-only   # gold pages only, no model
+python evals/page_citation.py                # writes evals/results/page_citation.json
+```
 
 ## How to run
 
@@ -128,9 +145,9 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 113 tests
-ruff check src/ tests/
-ruff format --check src/ tests/
+pytest -q                    # 127 tests
+ruff check src/ tests/ evals/
+ruff format --check src/ tests/ evals/
 cd web && npm run test:e2e   # needs the API on :8000
 ```
 
