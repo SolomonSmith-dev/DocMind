@@ -28,6 +28,10 @@ This score is retrieval only. It does not score a generated answer. `ingest_pdf`
 
 The texts are public-domain excerpts. Gold pages are pages of the PDFs built for this eval, not pages of a historical printing. Each evidence string was checked against the extracted page text and appears on that page only. Sources and the runner are in `evals/`. The full per-question record is `evals/results/page_citation.json` (Python 3.14.9, sentence-transformers 6.3.0, chromadb 1.5.9).
 
+Three questions reuse a distinctive phrase from the gold page. q03 asks for "the most common and durable source of factions." q04 asks for "no cure for the mischiefs of faction." q13 asks about "the judicial power of the United States." Those phrases are on the gold page, so the question sits closer to that page than a paraphrase would.
+
+Five gold pages are one chunk because they are shorter than the 500-character chunk: q01, q12, q13, q14, and q15. Fourteen of the 44 pages are one chunk. The Gettysburg Address is a single page, so any chunk from that file is the gold page.
+
 ```bash
 python evals/page_citation.py --check-only   # gold pages only, no model
 python evals/page_citation.py                # writes evals/results/page_citation.json

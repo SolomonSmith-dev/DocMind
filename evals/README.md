@@ -12,6 +12,8 @@ The measured rates are written to `results/page_citation.json` and copied into t
 
 Pages with no question are distractors. Several questions sit next to similar passages (the ages required for representative, senator, and president; democracy and republic in Federalist No. 10; the two emancipation wordings).
 
+Three questions reuse a distinctive phrase from the gold page: q03 ("the most common and durable source of factions"), q04 ("no cure for the mischiefs of faction"), and q13 ("the judicial power of the United States"). Five gold pages are one chunk because they are shorter than the 500-character chunk: q01, q12, q13, q14, and q15. Fourteen of the 44 pages are one chunk. The Gettysburg Address is a single page, so any chunk from that file is the gold page.
+
 ## Run
 
 From the repository root, with the package installed (`pip install -e ".[dev]"`):
