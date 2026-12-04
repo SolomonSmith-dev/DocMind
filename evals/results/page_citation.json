@@ -1,0 +1,958 @@
+{
+  "metric": "retrieval_page_hit_rate",
+  "what_was_measured": "Each question is scored only on retrieval. ingest_pdf chunked the eval PDF, store_chunks embedded those chunks, and retrieve_chunks returned the top 5. A hit means one of those chunks has the gold file name and the gold page number. No language model wrote an answer. Re-ranking was not called.",
+  "llm_called": false,
+  "ollama_called": false,
+  "rerank_called": false,
+  "embedding_model": "all-MiniLM-L6-v2",
+  "top_k": 5,
+  "chunk_size": 500,
+  "chunk_overlap": 50,
+  "chroma": "ephemeral",
+  "n_questions": 20,
+  "n_pages": 44,
+  "n_chunks": 124,
+  "n_documents": 6,
+  "hit_at_1": {
+    "hits": 12,
+    "n": 20,
+    "rate": "0.600"
+  },
+  "hit_at_5": {
+    "hits": 17,
+    "n": 20,
+    "rate": "0.850"
+  },
+  "measured_at": "2026-12-04T09:56:46Z",
+  "python": "3.14.9",
+  "sentence_transformers": "6.3.0",
+  "chromadb": "1.5.9",
+  "not_measured": [
+    "generated answer text",
+    "citation strings chosen by a language model",
+    "Ollama",
+    "cross-encoder re-ranking"
+  ],
+  "questions": [
+    {
+      "id": "q01",
+      "document": "federalist-10.txt",
+      "gold_page": 2,
+      "question": "How does Madison define a faction in Federalist No. 10?",
+      "evidence": "By a faction, I understand a number of citizens, whether amounting to a majority or a minority of the whole, who are united and actuated by some common impulse of passion, or of interest, adversed to the rights of other citizens, or to the permanent and aggregate interests of the community.",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 2,
+          "score": 0.4215,
+          "snippet": "By a faction, I understand a number of citizens, whether amounting to a majority\nor a minority of the whole, who are united and actuated by some common impulse\nof passion, or of in"
+        },
+        {
+          "rank": 2,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 1,
+          "score": 0.4122,
+          "snippet": "designate the States and parts of States, if any, in which the\npeople thereof, respectively, shall then be in rebellion against the United\nStates; and the fact that any State, or t"
+        },
+        {
+          "rank": 3,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.4015,
+          "snippet": "eaf to the voice of justice and of\nconsanguinity. We must, therefore, acquiesce in the necessity which denounces\nour separation, and hold them as we hold the rest of mankind, enemi"
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 12,
+          "score": 0.3964,
+          "snippet": "comprehend\nand pursue great and national objects. The federal Constitution forms a happy\ncombination in this respect; the great and aggregate interests being referred to\nthe nation"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 6,
+          "score": 0.3822,
+          "snippet": "ing to the discipline prescribed\nby Congress:\n17. To exercise exclusive legislation in all cases whatsoever, over such\ndistrict (not exceeding ten miles square) as may, by cession "
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "document": "federalist-10.txt",
+      "gold_page": 3,
+      "question": "What metaphor does Madison use for liberty and faction when he rejects abolishing liberty?",
+      "evidence": "Liberty is to faction what air is to fire, an aliment without which it instantly expires.",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 1,
+          "score": 0.4528,
+          "snippet": "hich the adversaries to\nliberty derive their most specious declamations. The valuable improvements made\nby the American constitutions on the popular models, both ancient and modern"
+        },
+        {
+          "rank": 2,
+          "source_filename": "gettysburg-address.pdf",
+          "page_number": 1,
+          "score": 0.4274,
+          "snippet": "ve died in vain, that this nation under God shall have a new birth of\nfreedom, and that government of the people, by the people, for the people shall\nnot perish from the earth."
+        },
+        {
+          "rank": 3,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 3,
+          "score": 0.4221,
+          "snippet": "first remedy, that it was worse\nthan the disease. Liberty is to faction what air is to fire, an aliment without\nwhich it instantly expires. But it could not be less folly to abolis"
+        },
+        {
+          "rank": 4,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.4178,
+          "snippet": "these colonies solemnly publish and declare, That these United\nColonies are, and of right ought to be, FREE AND INDEPENDENT STATES; that they\nare absolved from all allegiance to th"
+        },
+        {
+          "rank": 5,
+          "source_filename": "declaration.pdf",
+          "page_number": 1,
+          "score": 0.4173,
+          "snippet": "nt:\nThat all men are created equal; that they are endowed by their Creator with\ncertain unalienable rights; that among these are life, liberty, and the pursuit\nof happiness; that, "
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "document": "federalist-10.txt",
+      "gold_page": 5,
+      "question": "What does Madison call the most common and durable source of factions?",
+      "evidence": "the most common and durable source of factions has been the various and unequal distribution of property",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 5,
+          "score": 0.5515,
+          "snippet": "h other than to co-operate for their\ncommon good. So strong is this propensity of mankind to fall into mutual\nanimosities, that where no substantial occasion presents itself, the m"
+        },
+        {
+          "rank": 2,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 1,
+          "score": 0.4542,
+          "snippet": "To the People of the State of New York:\nAMONG the numerous advantages promised by a wellconstructed Union, none deserves\nto be more accurately developed than its tendency to break "
+        },
+        {
+          "rank": 3,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 5,
+          "score": 0.4529,
+          "snippet": "The latent causes of faction are thus sown in the nature of man; and we see them\neverywhere brought into different degrees of activity, according to the\ndifferent circumstances of "
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 15,
+          "score": 0.4351,
+          "snippet": "The influence of factious leaders may kindle a flame within their particular\nStates, but will be unable to spread a general conflagration through the other\nStates. A religious sect"
+        },
+        {
+          "rank": 5,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 2,
+          "score": 0.4034,
+          "snippet": "By a faction, I understand a number of citizens, whether amounting to a majority\nor a minority of the whole, who are united and actuated by some common impulse\nof passion, or of in"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "document": "federalist-10.txt",
+      "gold_page": 9,
+      "question": "Why does Madison say a pure democracy has no cure for the mischiefs of faction?",
+      "evidence": "a pure democracy, by which I mean a society consisting of a small number of citizens, who assemble and administer the government in person, can admit of no cure for the mischiefs of faction",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 9,
+          "score": 0.6222,
+          "snippet": "From this view of the subject it may be concluded that a pure democracy, by\nwhich I mean a society consisting of a small number of citizens, who assemble\nand administer the governm"
+        },
+        {
+          "rank": 2,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 3,
+          "score": 0.5298,
+          "snippet": "There are two methods of curing the mischiefs of faction: the one, by removing\nits causes; the other, by controlling its effects.\nThere are again two methods of removing the causes"
+        },
+        {
+          "rank": 3,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 8,
+          "score": 0.4861,
+          "snippet": "If a faction consists of less than a majority, relief is supplied by the\nrepublican principle, which enables the majority to defeat its sinister views by\nregular vote. It may clog "
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 10,
+          "score": 0.4714,
+          "snippet": "A republic, by which I mean a government in which the scheme of representation\ntakes place, opens a different prospect, and promises the cure for which we are\nseeking. Let us exami"
+        },
+        {
+          "rank": 5,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 11,
+          "score": 0.4496,
+          "snippet": "e. On the other hand, the effect may be inverted. Men of\nfactious tempers, of local prejudices, or of sinister designs, may, by intrigue,\nby corruption, or by other means, first ob"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "document": "federalist-10.txt",
+      "gold_page": 13,
+      "question": "What does Madison say follows from extending the sphere of a republic?",
+      "evidence": "Extend the sphere, and you take in a greater variety of parties and interests",
+      "hit_at_1": false,
+      "hit_at_5": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 10,
+          "score": 0.4674,
+          "snippet": "the government, in the latter, to a small number of\ncitizens elected by the rest; secondly, the greater number of citizens, and\ngreater sphere of country, over which the latter may"
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 10,
+          "score": 0.4363,
+          "snippet": "1. The judicial power shall extend to all cases, in law and equity, arising\nunder this constitution, the laws of the United States, and treaties made, or\nwhich shall be made under "
+        },
+        {
+          "rank": 3,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.4239,
+          "snippet": "eaf to the voice of justice and of\nconsanguinity. We must, therefore, acquiesce in the necessity which denounces\nour separation, and hold them as we hold the rest of mankind, enemi"
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 10,
+          "score": 0.4233,
+          "snippet": "A republic, by which I mean a government in which the scheme of representation\ntakes place, opens a different prospect, and promises the cure for which we are\nseeking. Let us exami"
+        },
+        {
+          "rank": 5,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 14,
+          "score": 0.412,
+          "snippet": "Hence, it clearly appears, that the same advantage which a republic has over a\ndemocracy, in controlling the effects of faction, is enjoyed by a large over a\nsmall republic,--is en"
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "document": "federalist-10.txt",
+      "gold_page": 15,
+      "question": "What remedy does Madison say the extent and structure of the Union provide?",
+      "evidence": "a republican remedy for the diseases most incident to republican government",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 14,
+          "score": 0.5695,
+          "snippet": "ation of the Union will be\nmost likely to possess these requisite endowments. Does it consist in the\ngreater security afforded by a greater variety of parties, against the event of"
+        },
+        {
+          "rank": 2,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 14,
+          "score": 0.5511,
+          "snippet": "mprised within the Union, increase this\nsecurity. Does it, in fine, consist in the greater obstacles opposed to the\nconcert and accomplishment of the secret wishes of an unjust and"
+        },
+        {
+          "rank": 3,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 15,
+          "score": 0.4919,
+          "snippet": "nal councils against any danger from that source. A rage\nfor paper money, for an abolition of debts, for an equal division of property,\nor for any other improper or wicked project,"
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 14,
+          "score": 0.4855,
+          "snippet": "Hence, it clearly appears, that the same advantage which a republic has over a\ndemocracy, in controlling the effects of faction, is enjoyed by a large over a\nsmall republic,--is en"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 1,
+          "score": 0.4666,
+          "snippet": "We, the people of the United States, in order to form a more perfect Union,\nestablish justice, insure domestic tranquility, provide for the common defense,\npromote the general welf"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "document": "us-constitution.txt",
+      "gold_page": 2,
+      "question": "How old must a person be to serve in the House of Representatives?",
+      "evidence": "No person shall be a Representative who shall not have attained the age of twenty-five years",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 2,
+          "score": 0.6327,
+          "snippet": "most numerous branch of\nthe State Legislature.\n2. No person shall be a Representative who shall not have attained the age of\ntwenty-five years, and been seven years a Citizen of th"
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 7,
+          "score": 0.6212,
+          "snippet": "office who\nshall not have attained to the age of thirty-five years, and been fourteen years\na resident within the United States."
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 3,
+          "score": 0.5705,
+          "snippet": "1. The Senate of the United States shall be composed of two Senators from each\nState, (chosen by the Legislature thereof,) for six years; and each Senator\nshall have one vote.\n3. N"
+        },
+        {
+          "rank": 4,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 2,
+          "score": 0.5164,
+          "snippet": "1. The House of Representatives shall be composed of members chosen every second\nyear by the people of the several States, and the elector in each State shall\nhave the qualificatio"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.4846,
+          "snippet": "hirds of the Senate and House of Representatives, according\nto the rules and limitations prescribed in the case of a bill."
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "document": "us-constitution.txt",
+      "gold_page": 3,
+      "question": "How old must a person be to serve in the Senate?",
+      "evidence": "No person shall be a Senator who shall not have attained to the age of thirty years",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 3,
+          "score": 0.7151,
+          "snippet": "1. The Senate of the United States shall be composed of two Senators from each\nState, (chosen by the Legislature thereof,) for six years; and each Senator\nshall have one vote.\n3. N"
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 7,
+          "score": 0.6161,
+          "snippet": "office who\nshall not have attained to the age of thirty-five years, and been fourteen years\na resident within the United States."
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 2,
+          "score": 0.5995,
+          "snippet": "most numerous branch of\nthe State Legislature.\n2. No person shall be a Representative who shall not have attained the age of\ntwenty-five years, and been seven years a Citizen of th"
+        },
+        {
+          "rank": 4,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 3,
+          "score": 0.5196,
+          "snippet": "nt of that State for which he shall be chosen.\n4. The Vice-President of the United States shall be President of the Senate, but\nshall have no vote, unless they be equally divided."
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.4723,
+          "snippet": "hirds of the Senate and House of Representatives, according\nto the rules and limitations prescribed in the case of a bill."
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "document": "us-constitution.txt",
+      "gold_page": 4,
+      "question": "In which house must bills for raising revenue originate?",
+      "evidence": "All bills for raising revenue shall originate in the House of Representatives",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.7263,
+          "snippet": "1. All bills for raising revenue shall originate in the House of\nRepresentatives; but the Senate may propose or concur with amendments as on\nother bills.\n2. Every bill which shall "
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.4551,
+          "snippet": "hirds of the Senate and House of Representatives, according\nto the rules and limitations prescribed in the case of a bill."
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.4338,
+          "snippet": "two-thirds of that\nhouse, it shall become a law. But in all such cases the votes of both houses\nshall be determined by yeas and nays, and the names of the persons voting for\nand ag"
+        },
+        {
+          "rank": 4,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 5,
+          "score": 0.3443,
+          "snippet": "the several states,and\nwith the Indian tribes:\n4. To establish an uniform rule of naturalization, and uniform laws on the\nsubject of bankruptcies throughout the United States:\n5. T"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 5,
+          "score": 0.3348,
+          "snippet": "1. To lay and collect taxes, duties, imposts and excises, to pay the debts and\nprovide for the common defence and general welfare of the United States; but all\nduties, imposts and "
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "document": "us-constitution.txt",
+      "gold_page": 5,
+      "question": "What exclusive right does the Constitution let Congress secure for authors and inventors?",
+      "evidence": "the exclusive right to their respective writings and discoveries",
+      "hit_at_1": false,
+      "hit_at_5": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 1,
+          "score": 0.5218,
+          "snippet": "Congress shall make no law respecting an establishment of religion, or\nprohibiting the free exercise thereof; or abridging the freedom of speech, or of\nthe press; or the right of t"
+        },
+        {
+          "rank": 2,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 4,
+          "score": 0.4979,
+          "snippet": "The right of the people to be secure in their persons, houses, papers, and\neffects, against unreasonable searches and seizures, shall not be violated, and\nno warrants shall issue, "
+        },
+        {
+          "rank": 3,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 9,
+          "score": 0.4905,
+          "snippet": "The enumeration in the Constitution, of certain rights, shall not be construed\nto deny or disparage others retained by the people."
+        },
+        {
+          "rank": 4,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 2,
+          "score": 0.4629,
+          "snippet": "A well-regulated militia, being necessary to the security of a free State, the\nright of the people to keep and bear arms, shall not be infringed."
+        },
+        {
+          "rank": 5,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 10,
+          "score": 0.4213,
+          "snippet": "The powers not delegated to the United States by the Constitution, nor\nprohibited by it to the States, are reserved to the States respectively, or to\nthe people."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "document": "us-constitution.txt",
+      "gold_page": 7,
+      "question": "How old must a person be to be eligible for President?",
+      "evidence": "neither shall any person be eligible to that office who shall not have attained to the age of thirty-five years",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 7,
+          "score": 0.6381,
+          "snippet": "office who\nshall not have attained to the age of thirty-five years, and been fourteen years\na resident within the United States."
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 7,
+          "score": 0.6332,
+          "snippet": "1. The Executive power shall be vested in a President of the United States of\nAmerica. He shall hold office during the term of four years, and together with\nthe Vice President, cho"
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 2,
+          "score": 0.5218,
+          "snippet": "most numerous branch of\nthe State Legislature.\n2. No person shall be a Representative who shall not have attained the age of\ntwenty-five years, and been seven years a Citizen of th"
+        },
+        {
+          "rank": 4,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 3,
+          "score": 0.4996,
+          "snippet": "1. The Senate of the United States shall be composed of two Senators from each\nState, (chosen by the Legislature thereof,) for six years; and each Senator\nshall have one vote.\n3. N"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 3,
+          "score": 0.3945,
+          "snippet": "nt of that State for which he shall be chosen.\n4. The Vice-President of the United States shall be President of the Senate, but\nshall have no vote, unless they be equally divided."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "document": "us-constitution.txt",
+      "gold_page": 8,
+      "question": "What does the presidential oath require him to do for the Constitution?",
+      "evidence": "preserve, protect and defend the Constitution of the United States",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 8,
+          "score": 0.771,
+          "snippet": "7. Before he enter on the execution of his office, he shall take the following\noath or affirmation:\n\"I do solemnly swear (or affirm) that I will faithfully execute the office of\nth"
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 7,
+          "score": 0.5175,
+          "snippet": "1. The Executive power shall be vested in a President of the United States of\nAmerica. He shall hold office during the term of four years, and together with\nthe Vice President, cho"
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 4,
+          "score": 0.4672,
+          "snippet": "unless the Congress by their adjournment\nprevent its return, in which case it shall not be a law.\n3. Every order, resolution, or vote to which the concurrence of the Senate and\nHou"
+        },
+        {
+          "rank": 4,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 1,
+          "score": 0.4583,
+          "snippet": "bellion\nagainst the United States, shall be then, thenceforward, and forever free; and\nthe Executive Government of the United States, including the military and naval\nauthority the"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 1,
+          "score": 0.4566,
+          "snippet": "We, the people of the United States, in order to form a more perfect Union,\nestablish justice, insure domestic tranquility, provide for the common defense,\npromote the general welf"
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "document": "us-constitution.txt",
+      "gold_page": 9,
+      "question": "In what court does Article III first vest the judicial power of the United States?",
+      "evidence": "vested in one supreme court",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 10,
+          "score": 0.6066,
+          "snippet": "1. The judicial power shall extend to all cases, in law and equity, arising\nunder this constitution, the laws of the United States, and treaties made, or\nwhich shall be made under "
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 9,
+          "score": 0.6045,
+          "snippet": "The judicial power of the United States, shall be vested in one supreme court,\nand in such inferior courts as the Congress may, from time to time, ordain and\nestablish. The judges,"
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 10,
+          "score": 0.5168,
+          "snippet": "e supreme court shall have original\njurisdiction. In all the other cases before-mentioned, the supreme court shall\nhave appellate jurisdiction, both as to law and fact, with such e"
+        },
+        {
+          "rank": 4,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 10,
+          "score": 0.4356,
+          "snippet": "state, the trial shall be at such\nplace or places as the Congress may by law have directed."
+        },
+        {
+          "rank": 5,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.4148,
+          "snippet": "service.\nAnd upon this act, sincerely believed to be an act of justice, warranted by the\nConstitution, upon military necessity, I invoke the considerate judgment of\nmankind, and th"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "document": "bill-of-rights.txt",
+      "gold_page": 1,
+      "question": "What does the First Amendment say Congress may not do about an establishment of religion?",
+      "evidence": "Congress shall make no law respecting an establishment of religion, or prohibiting the free exercise thereof",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 1,
+          "score": 0.7238,
+          "snippet": "Congress shall make no law respecting an establishment of religion, or\nprohibiting the free exercise thereof; or abridging the freedom of speech, or of\nthe press; or the right of t"
+        },
+        {
+          "rank": 2,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 9,
+          "score": 0.4346,
+          "snippet": "The enumeration in the Constitution, of certain rights, shall not be construed\nto deny or disparage others retained by the people."
+        },
+        {
+          "rank": 3,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 2,
+          "score": 0.4262,
+          "snippet": "A well-regulated militia, being necessary to the security of a free State, the\nright of the people to keep and bear arms, shall not be infringed."
+        },
+        {
+          "rank": 4,
+          "source_filename": "federalist-10.pdf",
+          "page_number": 15,
+          "score": 0.3895,
+          "snippet": "The influence of factious leaders may kindle a flame within their particular\nStates, but will be unable to spread a general conflagration through the other\nStates. A religious sect"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 6,
+          "score": 0.3665,
+          "snippet": "ing to the discipline prescribed\nby Congress:\n17. To exercise exclusive legislation in all cases whatsoever, over such\ndistrict (not exceeding ten miles square) as may, by cession "
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "document": "bill-of-rights.txt",
+      "gold_page": 4,
+      "question": "What does the Fourth Amendment require before a warrant may issue?",
+      "evidence": "no warrants shall issue, but upon probable cause, supported by oath or affirmation",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 4,
+          "score": 0.5758,
+          "snippet": "The right of the people to be secure in their persons, houses, papers, and\neffects, against unreasonable searches and seizures, shall not be violated, and\nno warrants shall issue, "
+        },
+        {
+          "rank": 2,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 2,
+          "score": 0.4779,
+          "snippet": "A well-regulated militia, being necessary to the security of a free State, the\nright of the people to keep and bear arms, shall not be infringed."
+        },
+        {
+          "rank": 3,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 5,
+          "score": 0.464,
+          "snippet": "No person shall be held to answer for a capital, or otherwise infamous crime,\nunless on a presentment or indictment of a Grand Jury, except in cases arising\nin the land or naval fo"
+        },
+        {
+          "rank": 4,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 6,
+          "score": 0.4539,
+          "snippet": "In all criminal prosecutions, the accused shall enjoy the right to a speedy and\npublic trial, by an impartial jury of the State and district wherein the crime\nshall have been commi"
+        },
+        {
+          "rank": 5,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 6,
+          "score": 0.453,
+          "snippet": ",\nsuppress insurrections and repel invasions:\n16. To provide for organizing, arming and disciplining the militia, and for\ngoverning such part of them as may be employed in the serv"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "document": "bill-of-rights.txt",
+      "gold_page": 5,
+      "question": "What does the Fifth Amendment say about being prosecuted twice for the same offense?",
+      "evidence": "nor shall any person be subject for the same offense to be twice put in jeopardy of life or limb",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 5,
+          "score": 0.5219,
+          "snippet": "No person shall be held to answer for a capital, or otherwise infamous crime,\nunless on a presentment or indictment of a Grand Jury, except in cases arising\nin the land or naval fo"
+        },
+        {
+          "rank": 2,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 6,
+          "score": 0.4381,
+          "snippet": "In all criminal prosecutions, the accused shall enjoy the right to a speedy and\npublic trial, by an impartial jury of the State and district wherein the crime\nshall have been commi"
+        },
+        {
+          "rank": 3,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 10,
+          "score": 0.4214,
+          "snippet": "state, the trial shall be at such\nplace or places as the Congress may by law have directed."
+        },
+        {
+          "rank": 4,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 2,
+          "score": 0.4074,
+          "snippet": "A well-regulated militia, being necessary to the security of a free State, the\nright of the people to keep and bear arms, shall not be infringed."
+        },
+        {
+          "rank": 5,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 9,
+          "score": 0.3905,
+          "snippet": "The enumeration in the Constitution, of certain rights, shall not be construed\nto deny or disparage others retained by the people."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "document": "declaration.txt",
+      "gold_page": 1,
+      "question": "Which unalienable rights does the Declaration of Independence name?",
+      "evidence": "among these are life, liberty, and the pursuit of happiness",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.5648,
+          "snippet": "nd\ndo all other acts and things which independent states may of right do. And for\nthe support of this declaration, with a firm reliance on the protection of\nDivine Providence, we m"
+        },
+        {
+          "rank": 2,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.5564,
+          "snippet": "these colonies solemnly publish and declare, That these United\nColonies are, and of right ought to be, FREE AND INDEPENDENT STATES; that they\nare absolved from all allegiance to th"
+        },
+        {
+          "rank": 3,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 5,
+          "score": 0.5276,
+          "snippet": "prived of life, liberty, or\nproperty, without due process of law; nor shall private property be taken for\npublic use without just compensation."
+        },
+        {
+          "rank": 4,
+          "source_filename": "declaration.pdf",
+          "page_number": 1,
+          "score": 0.5257,
+          "snippet": "nt:\nThat all men are created equal; that they are endowed by their Creator with\ncertain unalienable rights; that among these are life, liberty, and the pursuit\nof happiness; that, "
+        },
+        {
+          "rank": 5,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 9,
+          "score": 0.4784,
+          "snippet": "The enumeration in the Constitution, of certain rights, shall not be construed\nto deny or disparage others retained by the people."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "document": "declaration.txt",
+      "gold_page": 3,
+      "question": "What does the Declaration of Independence say about taxes imposed without consent?",
+      "evidence": "For imposing taxes on us without our consent",
+      "hit_at_1": false,
+      "hit_at_5": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.5543,
+          "snippet": "nd\ndo all other acts and things which independent states may of right do. And for\nthe support of this declaration, with a firm reliance on the protection of\nDivine Providence, we m"
+        },
+        {
+          "rank": 2,
+          "source_filename": "declaration.pdf",
+          "page_number": 5,
+          "score": 0.5245,
+          "snippet": "these colonies solemnly publish and declare, That these United\nColonies are, and of right ought to be, FREE AND INDEPENDENT STATES; that they\nare absolved from all allegiance to th"
+        },
+        {
+          "rank": 3,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 1,
+          "score": 0.469,
+          "snippet": "Congress shall make no law respecting an establishment of religion, or\nprohibiting the free exercise thereof; or abridging the freedom of speech, or of\nthe press; or the right of t"
+        },
+        {
+          "rank": 4,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 5,
+          "score": 0.466,
+          "snippet": "prived of life, liberty, or\nproperty, without due process of law; nor shall private property be taken for\npublic use without just compensation."
+        },
+        {
+          "rank": 5,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.4609,
+          "snippet": "e present, left precisely as if this proclamation were\nnot issued.\nAnd by virtue of the power, and for the purpose aforesaid, I do order and\ndeclare that all persons held as slaves"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "document": "gettysburg-address.txt",
+      "gold_page": 1,
+      "question": "At Gettysburg, what does Lincoln say must not perish from the earth?",
+      "evidence": "government of the people, by the people, for the people shall not perish from the earth",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.453,
+          "snippet": "Now, therefore I, Abraham Lincoln, President of the United States, by virtue of\nthe power in me vested as Commander-in-Chief, of the Army and Navy of the United\nStates in time of a"
+        },
+        {
+          "rank": 2,
+          "source_filename": "us-constitution.pdf",
+          "page_number": 8,
+          "score": 0.41,
+          "snippet": "7. Before he enter on the execution of his office, he shall take the following\noath or affirmation:\n\"I do solemnly swear (or affirm) that I will faithfully execute the office of\nth"
+        },
+        {
+          "rank": 3,
+          "source_filename": "gettysburg-address.pdf",
+          "page_number": 1,
+          "score": 0.3957,
+          "snippet": "Fourscore and seven years ago our fathers brought forth on this continent a new\nnation, conceived in liberty and dedicated to the proposition that all men are\ncreated equal. Now we"
+        },
+        {
+          "rank": 4,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.3925,
+          "snippet": "e present, left precisely as if this proclamation were\nnot issued.\nAnd by virtue of the power, and for the purpose aforesaid, I do order and\ndeclare that all persons held as slaves"
+        },
+        {
+          "rank": 5,
+          "source_filename": "bill-of-rights.pdf",
+          "page_number": 3,
+          "score": 0.3864,
+          "snippet": "No soldier shall, in time of peace be quartered in any house, without the\nconsent of the owner, nor in time of war, but in a manner to be prescribed by\nlaw."
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "document": "emancipation-proclamation.txt",
+      "gold_page": 1,
+      "question": "What does the Emancipation Proclamation say happens on January 1, 1863, to people held as slaves in states then in rebellion?",
+      "evidence": "shall be then, thenceforward, and forever free",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 1,
+          "score": 0.67,
+          "snippet": "Whereas, on the twenty-second day of September, in the year of our Lord one\nthousand eight hundred and sixty-two, a proclamation was issued by the President\nof the United States, c"
+        },
+        {
+          "rank": 2,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.6127,
+          "snippet": "e present, left precisely as if this proclamation were\nnot issued.\nAnd by virtue of the power, and for the purpose aforesaid, I do order and\ndeclare that all persons held as slaves"
+        },
+        {
+          "rank": 3,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 1,
+          "score": 0.4599,
+          "snippet": "bellion\nagainst the United States, shall be then, thenceforward, and forever free; and\nthe Executive Government of the United States, including the military and naval\nauthority the"
+        },
+        {
+          "rank": 4,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.4575,
+          "snippet": "Now, therefore I, Abraham Lincoln, President of the United States, by virtue of\nthe power in me vested as Commander-in-Chief, of the Army and Navy of the United\nStates in time of a"
+        },
+        {
+          "rank": 5,
+          "source_filename": "emancipation-proclamation.pdf",
+          "page_number": 2,
+          "score": 0.4296,
+          "snippet": "ance with my purpose so to\ndo publicly proclaimed for the full period of one hundred days, from the day\nfirst above mentioned, order and designate as the States and parts of States"
+        }
+      ]
+    }
+  ]
+}

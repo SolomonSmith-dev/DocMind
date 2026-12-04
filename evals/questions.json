@@ -1,0 +1,145 @@
+{
+  "description": "Twenty questions. gold_page is the page of the eval PDF built from that corpus file. It is not a page number from a historical printing.",
+  "questions": [
+    {
+      "id": "q01",
+      "document": "federalist-10.txt",
+      "gold_page": 2,
+      "question": "How does Madison define a faction in Federalist No. 10?",
+      "evidence": "By a faction, I understand a number of citizens, whether amounting to a majority or a minority of the whole, who are united and actuated by some common impulse of passion, or of interest, adversed to the rights of other citizens, or to the permanent and aggregate interests of the community."
+    },
+    {
+      "id": "q02",
+      "document": "federalist-10.txt",
+      "gold_page": 3,
+      "question": "What metaphor does Madison use for liberty and faction when he rejects abolishing liberty?",
+      "evidence": "Liberty is to faction what air is to fire, an aliment without which it instantly expires."
+    },
+    {
+      "id": "q03",
+      "document": "federalist-10.txt",
+      "gold_page": 5,
+      "question": "What does Madison call the most common and durable source of factions?",
+      "evidence": "the most common and durable source of factions has been the various and unequal distribution of property"
+    },
+    {
+      "id": "q04",
+      "document": "federalist-10.txt",
+      "gold_page": 9,
+      "question": "Why does Madison say a pure democracy has no cure for the mischiefs of faction?",
+      "evidence": "a pure democracy, by which I mean a society consisting of a small number of citizens, who assemble and administer the government in person, can admit of no cure for the mischiefs of faction"
+    },
+    {
+      "id": "q05",
+      "document": "federalist-10.txt",
+      "gold_page": 13,
+      "question": "What does Madison say follows from extending the sphere of a republic?",
+      "evidence": "Extend the sphere, and you take in a greater variety of parties and interests"
+    },
+    {
+      "id": "q06",
+      "document": "federalist-10.txt",
+      "gold_page": 15,
+      "question": "What remedy does Madison say the extent and structure of the Union provide?",
+      "evidence": "a republican remedy for the diseases most incident to republican government"
+    },
+    {
+      "id": "q07",
+      "document": "us-constitution.txt",
+      "gold_page": 2,
+      "question": "How old must a person be to serve in the House of Representatives?",
+      "evidence": "No person shall be a Representative who shall not have attained the age of twenty-five years"
+    },
+    {
+      "id": "q08",
+      "document": "us-constitution.txt",
+      "gold_page": 3,
+      "question": "How old must a person be to serve in the Senate?",
+      "evidence": "No person shall be a Senator who shall not have attained to the age of thirty years"
+    },
+    {
+      "id": "q09",
+      "document": "us-constitution.txt",
+      "gold_page": 4,
+      "question": "In which house must bills for raising revenue originate?",
+      "evidence": "All bills for raising revenue shall originate in the House of Representatives"
+    },
+    {
+      "id": "q10",
+      "document": "us-constitution.txt",
+      "gold_page": 5,
+      "question": "What exclusive right does the Constitution let Congress secure for authors and inventors?",
+      "evidence": "the exclusive right to their respective writings and discoveries"
+    },
+    {
+      "id": "q11",
+      "document": "us-constitution.txt",
+      "gold_page": 7,
+      "question": "How old must a person be to be eligible for President?",
+      "evidence": "neither shall any person be eligible to that office who shall not have attained to the age of thirty-five years"
+    },
+    {
+      "id": "q12",
+      "document": "us-constitution.txt",
+      "gold_page": 8,
+      "question": "What does the presidential oath require him to do for the Constitution?",
+      "evidence": "preserve, protect and defend the Constitution of the United States"
+    },
+    {
+      "id": "q13",
+      "document": "us-constitution.txt",
+      "gold_page": 9,
+      "question": "In what court does Article III first vest the judicial power of the United States?",
+      "evidence": "vested in one supreme court"
+    },
+    {
+      "id": "q14",
+      "document": "bill-of-rights.txt",
+      "gold_page": 1,
+      "question": "What does the First Amendment say Congress may not do about an establishment of religion?",
+      "evidence": "Congress shall make no law respecting an establishment of religion, or prohibiting the free exercise thereof"
+    },
+    {
+      "id": "q15",
+      "document": "bill-of-rights.txt",
+      "gold_page": 4,
+      "question": "What does the Fourth Amendment require before a warrant may issue?",
+      "evidence": "no warrants shall issue, but upon probable cause, supported by oath or affirmation"
+    },
+    {
+      "id": "q16",
+      "document": "bill-of-rights.txt",
+      "gold_page": 5,
+      "question": "What does the Fifth Amendment say about being prosecuted twice for the same offense?",
+      "evidence": "nor shall any person be subject for the same offense to be twice put in jeopardy of life or limb"
+    },
+    {
+      "id": "q17",
+      "document": "declaration.txt",
+      "gold_page": 1,
+      "question": "Which unalienable rights does the Declaration of Independence name?",
+      "evidence": "among these are life, liberty, and the pursuit of happiness"
+    },
+    {
+      "id": "q18",
+      "document": "declaration.txt",
+      "gold_page": 3,
+      "question": "What does the Declaration of Independence say about taxes imposed without consent?",
+      "evidence": "For imposing taxes on us without our consent"
+    },
+    {
+      "id": "q19",
+      "document": "gettysburg-address.txt",
+      "gold_page": 1,
+      "question": "At Gettysburg, what does Lincoln say must not perish from the earth?",
+      "evidence": "government of the people, by the people, for the people shall not perish from the earth"
+    },
+    {
+      "id": "q20",
+      "document": "emancipation-proclamation.txt",
+      "gold_page": 1,
+      "question": "What does the Emancipation Proclamation say happens on January 1, 1863, to people held as slaves in states then in rebellion?",
+      "evidence": "shall be then, thenceforward, and forever free"
+    }
+  ]
+}
