@@ -59,3 +59,17 @@ All config via `.env` with `DOCMIND_` prefix. Key vars: `DOCMIND_CHROMA_HOST`, `
 ## ICM / Graphify
 
 When `graphify-out/graph.json` exists, answer codebase questions with `graphify query "<q>"` (also `path` / `explain`) before grep or explore agents. Rebuild with `graphify update` after large structural changes. Dual Develop: Hermes-first product build; Cursor for git/PR/evals/parallel. No secrets in commits or docs. Ops spine: `~/Projects/personal-tech-ops`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for SolomonSmith-dev/DocMind (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`, created lazily. See `docs/agents/domain.md`.
