@@ -1,6 +1,10 @@
+---
+status: proposed
+---
+
 # SQLite and a create-user CLI for users and document metadata
 
-Users came from env-var passwords (one admin, one demo), and document metadata and sessions lived in memory, so a restart lost them while ChromaDB kept the vectors. We store users, document metadata and sessions in one SQLite file through the stdlib `sqlite3` module, and add users with a `docmind create-user` command. There is no public sign-up.
+Users come from env-var passwords (one admin, one demo), and document metadata and sessions live in memory, so a restart loses them while ChromaDB keeps the vectors. We will store users, document metadata and sessions in one SQLite file through the stdlib `sqlite3` module, and add users with a `docmind create-user` command. There is no public sign-up.
 
 ## Considered Options
 

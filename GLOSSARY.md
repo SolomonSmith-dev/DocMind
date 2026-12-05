@@ -11,7 +11,7 @@ A passage of a document, with its page number, that retrieval returned for a que
 _Avoid_: Retrieved chunk, citation
 
 **Cited page**:
-A page number that the answer text names, such as "page 3".
+A page number that the answer text names, such as "page 3", read as a page of the document the question was asked about.
 _Avoid_: Citation (alone), reference, source
 
 **Declared citation**:
