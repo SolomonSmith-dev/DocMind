@@ -8,6 +8,6 @@ Users come from env-var passwords (one admin, one demo), and document metadata a
 
 ## Considered Options
 
-- **Postgres in Docker Compose**: rejected. It adds a server and a dependency, and DocMind is a single-node portfolio app.
+- **Postgres in Docker Compose**: rejected. It adds a server and a dependency, and DocMind is a single-node app.
 - **Keep env-var users**: rejected. Credentials in env vars were already ruled out as a workaround, and they allow only fixed accounts.
 - **Public sign-up page**: rejected for now. It needs abuse limits and adds work without a real user base.
