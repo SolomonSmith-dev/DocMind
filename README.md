@@ -155,6 +155,7 @@ cd web && npm run test:e2e   # needs the API on :8000
 
 - **Uploads**: magic-byte detection (not the Content-Type header), MIME allowlist, DOCX verified as a ZIP containing `word/document.xml`, 25 MB cap, filename sanitization, UUID storage paths (`src/docmind/core/security.py`).
 - **Config**: everything via `DOCMIND_`-prefixed env vars; `.env` has been gitignored since the first commit. The app refuses to boot with the default JWT secret or default admin and demo passwords; set `DOCMIND_JWT_SECRET_KEY`, `DOCMIND_ADMIN_PASSWORD` and `DOCMIND_DEMO_PASSWORD`, or set `DOCMIND_ALLOW_INSECURE_DEFAULTS=true` for local dev only. `GET /api/documents` requires a token and returns only the caller's documents.
+- **Audit ignores**: CI runs `pip-audit` with a list of ignored advisories that have no fixed release. Each has a reason in `.github/workflows/ci.yml`. Since 2026-12-16 that includes 4 orjson 3.13.0 advisories (PYSEC-2026-4403 to 4406); remove them when orjson ships a fix.
 - **Known gaps**: in-memory user and session stores, so a restart logs everyone out. Rate limits are keyed by client IP. The injection filter is regex-based and will not catch everything; it raises the cost of an attack, it does not end it.
 
 ## Roadmap
