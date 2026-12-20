@@ -14,16 +14,18 @@ dependencies = [
     "pydantic-settings>=2.0",
     "python-dotenv>=1.0",
     "python-multipart>=0.0.6",
-    "chromadb>=0.4",
+    "chromadb==1.5.9",
     "sentence-transformers>=2.2",
     "python-magic>=0.4.27",
     "PyMuPDF>=1.24",
     "slowapi>=0.1.9",
     "structlog>=24.1",
-    "ollama>=0.1",
+    "ollama>=0.5.1",
     "python-docx>=1.1",
-    "PyJWT>=2.8",
+    "PyJWT[crypto]>=2.8",
     "bcrypt>=4.0",
+    "openpyxl>=3.1",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -33,16 +35,27 @@ dev = [
     "ruff>=0.3",
     "pip-audit>=2.7",
 ]
+ocr = ["ocrmypdf"]
+anthropic = ["anthropic"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+package-dir = { docmind = "src/docmind", field = "field" }
+packages = ["docmind", "docmind.api", "docmind.core", "field", "field.corpus"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "field/tests"]
+addopts = "-m 'not heldout'"
+markers = [
+    "ocr: needs the ocrmypdf and tesseract binaries",
+    "heldout: runs held-out questions; excluded by default",
+]
 
 [tool.ruff]
 target-version = "py311"
-src = ["src"]
+src = ["src", "."]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["docmind", "field"]

@@ -31,6 +31,10 @@ ForClaudeCode/
 htmlcov/
 .coverage
 
+# Field deployment: local vector store and the generated corpus
+field/.chroma_local/
+field/corpus/files/
+
 # Frontend build artifacts
 web/node_modules/
 web/dist/
