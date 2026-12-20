@@ -9,6 +9,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "oidc-client-ts": "3.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -16,7 +17,7 @@
     "@playwright/test": "^1.65.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^6.2.1",
+    "@vitejs/plugin-react": "^4.3.0",
     "typescript": "^5.4.5",
     "vite": "^5.2.0"
   }

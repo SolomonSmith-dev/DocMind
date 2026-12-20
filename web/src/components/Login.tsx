@@ -1,15 +1,57 @@
 import { FormEvent, useState } from "react";
-import { login } from "../api";
+import { AuthConfig, login } from "../api";
+import { startLogin } from "../oidc";
 
 interface Props {
+  authConfig: AuthConfig | null;
+  startupError: boolean;
   onLogin: () => void;
 }
 
-export default function Login({ onLogin }: Props) {
+export default function Login({ authConfig, startupError, onLogin }: Props) {
   const [username, setUsername] = useState("demo");
   const [password, setPassword] = useState("demo1234");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  if (startupError || !authConfig) {
+    return (
+      <div style={styles.wrapper}>
+        <div style={styles.card}>
+          <h1 style={styles.title}>DocMind</h1>
+          <p style={styles.error} role="alert">FAIL: Could not load auth configuration.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authConfig.field_mode) {
+    const config = authConfig;
+    async function handleSso() {
+      setError("");
+      setLoading(true);
+      try {
+        await startLogin(config);
+      } catch {
+        setError("FAIL: Could not reach the sign-in service.");
+        setLoading(false);
+      }
+    }
+    return (
+      <div style={styles.wrapper}>
+        <div style={styles.card}>
+          <h1 style={styles.title}>DocMind</h1>
+          <p style={styles.sub}>RAG-powered document Q&amp;A</p>
+          <div style={styles.form}>
+            {error && <p style={styles.error} role="alert">{error}</p>}
+            <button style={styles.btn} type="button" onClick={handleSso} disabled={loading}>
+              {loading ? "Redirecting..." : "Sign in with Harbor Ridge SSO"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
