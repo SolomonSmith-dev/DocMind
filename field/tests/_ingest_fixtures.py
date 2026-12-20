@@ -1,5 +1,5 @@
-"""Ingest fixtures for field tests. T8 registers them in conftest.py; until
-then, import them explicitly in the test module."""
+"""Ingest fixtures for field tests. `field/tests/conftest.py` registers
+them; test modules use them by name and import only the constants."""
 
 import shutil
 from collections.abc import Iterator

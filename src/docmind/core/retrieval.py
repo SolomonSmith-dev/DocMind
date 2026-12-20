@@ -12,10 +12,14 @@ We use ChromaDB in client/server mode (separate Docker container) in
 production, but fall back to in-process ephemeral mode for testing.
 """
 
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import chromadb
+import httpx
 import structlog
+from chromadb.errors import NotFoundError
 
 from docmind.core.embedding import generate_embeddings
 from docmind.core.ingest import Chunk
@@ -84,6 +88,21 @@ def reset_client() -> None:
     set_client(None)
 
 
+@contextmanager
+def _chroma_io(field_mode: bool, persist_dir: str) -> Iterator[None]:
+    """Field mode with the ChromaDB service: a lost connection drops the
+    cached client and raises ChromaUnavailableError. The next call reconnects.
+    """
+    try:
+        yield
+    except (httpx.TransportError, ConnectionError) as exc:
+        if not field_mode or persist_dir:
+            raise
+        reset_client()
+        logger.warning("chromadb_connection_lost", error=str(exc))
+        raise ChromaUnavailableError("ChromaDB connection lost") from exc
+
+
 def get_collection(
     name: str = "docmind",
     host: str = "localhost",
@@ -99,10 +118,33 @@ def get_collection(
     client = get_client(
         host=host, port=port, field_mode=field_mode, persist_dir=persist_dir
     )
-    return client.get_or_create_collection(
-        name=name,
-        metadata={**(metadata or {}), "hnsw:space": "cosine"},
+    with _chroma_io(field_mode, persist_dir):
+        return client.get_or_create_collection(
+            name=name,
+            metadata={**(metadata or {}), "hnsw:space": "cosine"},
+        )
+
+
+def get_collection_metadata(
+    name: str = "docmind",
+    host: str = "localhost",
+    port: int = 8000,
+    field_mode: bool = False,
+    persist_dir: str = "",
+) -> dict[str, object] | None:
+    """The collection's metadata, or None when it does not exist.
+
+    Read-only: it never creates an empty collection.
+    """
+    client = get_client(
+        host=host, port=port, field_mode=field_mode, persist_dir=persist_dir
     )
+    with _chroma_io(field_mode, persist_dir):
+        try:
+            collection = client.get_collection(name)
+        except NotFoundError:
+            return None
+    return dict(collection.metadata or {})
 
 
 def set_collection_metadata(
@@ -121,9 +163,10 @@ def set_collection_metadata(
     collection = get_collection(
         name, host, port, field_mode=field_mode, persist_dir=persist_dir
     )
-    collection.modify(
-        metadata={k: v for k, v in metadata.items() if not k.startswith("hnsw:")}
-    )
+    with _chroma_io(field_mode, persist_dir):
+        collection.modify(
+            metadata={k: v for k, v in metadata.items() if not k.startswith("hnsw:")}
+        )
 
 
 def store_chunks(
@@ -181,12 +224,13 @@ def store_chunks(
     # Field ids come from the file content, and add() silently keeps the old
     # row for an id it already has. A second ingest must replace it.
     write = collection.upsert if field_mode else collection.add
-    write(
-        ids=ids,
-        embeddings=embeddings,
-        documents=texts,
-        metadatas=metadatas,
-    )
+    with _chroma_io(field_mode, persist_dir):
+        write(
+            ids=ids,
+            embeddings=embeddings,
+            documents=texts,
+            metadatas=metadatas,
+        )
     if collection_metadata is not None:
         set_collection_metadata(
             collection_metadata, collection_name, host, port, field_mode, persist_dir
@@ -214,6 +258,7 @@ class RetrievalResult:
     source_filename: str
     chunk_index: int
     page_label: str | None = None
+    rel_path: str = ""
 
 
 def retrieve_chunks(
@@ -224,42 +269,66 @@ def retrieve_chunks(
     host: str = "localhost",
     port: int = 8000,
     user_id: str | None = None,
+    allowed_groups: Sequence[str] | None = None,
     field_mode: bool = False,
+    include_superseded: bool = False,
     persist_dir: str = "",
+    _bypass_acl_for_negative_control: bool = False,
 ) -> list[RetrievalResult]:
     """Find the top-k most relevant chunks for a query.
 
     Embeds the query text, then searches ChromaDB using cosine similarity.
     Optionally filters by doc_id and/or user_id to scope retrieval.
 
+    In field mode, user_id is ignored. The group ACL filter goes into the
+    Chroma query itself; no groups raises PermissionError before any Chroma
+    call. `_bypass_acl_for_negative_control` is for the leak-gate negative
+    control only: it drops the ACL clause.
+
     Returns results sorted by relevance (highest score first).
     """
+    if field_mode:
+        # Lazy import: non-field installs never load the field package.
+        from field.acl import build_chroma_acl_where
+
+        where_filter = build_chroma_acl_where(
+            allowed_groups or (), include_superseded, doc_id
+        )
+        if _bypass_acl_for_negative_control:
+            where_filter = {"doc_id": doc_id} if doc_id else None
+    else:
+        # Build the ChromaDB $and filter from whichever fields are set.
+        filters: list[dict] = []
+        if doc_id:
+            filters.append({"doc_id": doc_id})
+        if user_id:
+            filters.append({"user_id": user_id})
+
+        if len(filters) == 0:
+            where_filter = None
+        elif len(filters) == 1:
+            where_filter = filters[0]
+        else:
+            where_filter = {"$and": filters}
+
     collection = get_collection(
         collection_name, host, port, field_mode=field_mode, persist_dir=persist_dir
     )
+    if field_mode:
+        with _chroma_io(field_mode, persist_dir):
+            empty = collection.count() == 0
+        if empty:
+            return []
 
     query_embedding = generate_embeddings([query])
 
-    # Build the ChromaDB $and filter from whichever fields are set.
-    filters: list[dict] = []
-    if doc_id:
-        filters.append({"doc_id": doc_id})
-    if user_id:
-        filters.append({"user_id": user_id})
-
-    if len(filters) == 0:
-        where_filter = None
-    elif len(filters) == 1:
-        where_filter = filters[0]
-    else:
-        where_filter = {"$and": filters}
-
-    results = collection.query(
-        query_embeddings=query_embedding,
-        n_results=top_k,
-        where=where_filter,
-        include=["documents", "metadatas", "distances"],
-    )
+    with _chroma_io(field_mode, persist_dir):
+        results = collection.query(
+            query_embeddings=query_embedding,
+            n_results=top_k,
+            where=where_filter,
+            include=["documents", "metadatas", "distances"],
+        )
 
     retrieved = []
     if results["documents"] and results["documents"][0]:
@@ -279,6 +348,7 @@ def retrieve_chunks(
                     chunk_index=meta["chunk_index"],
                     # .get: chunks stored before this key existed have none.
                     page_label=meta.get("page_label") or None,
+                    rel_path=meta.get("rel_path", ""),
                 )
             )
 

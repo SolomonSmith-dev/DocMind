@@ -3,10 +3,6 @@
 No test calls a language model or the network.
 """
 
-# The fixtures are imported (T8 registers them in conftest.py), so their use
-# as test parameters reads as a redefinition to pyflakes.
-# ruff: noqa: F811
-
 import base64
 import dataclasses
 import io
@@ -28,12 +24,7 @@ from docmind.core.embedding import generate_embeddings
 from docmind.core.retrieval import RetrievalResult
 from field.eval import run
 from field.eval.citations import locator_matches, parse_answer_citations
-from field.tests._ingest_fixtures import (  # noqa: F401
-    FIELD_COLLECTION,
-    _field_chroma_client,
-    field_chroma_collection,
-    field_ingest_report,
-)
+from field.tests._ingest_fixtures import FIELD_COLLECTION
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HEADER = ["Unit", "Tenant", "Balance", "Paid", "Note"]

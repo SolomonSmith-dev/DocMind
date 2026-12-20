@@ -1,10 +1,10 @@
 import structlog
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from docmind.core.auth import get_current_user_id
+from docmind.core.auth import Principal, get_current_principal
 from docmind.core.rerank import rerank
-from docmind.core.retrieval import retrieve_chunks
+from docmind.core.retrieval import ChromaUnavailableError, retrieve_chunks
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -31,29 +31,41 @@ class QueryResponse(BaseModel):
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query_documents(
+def query_documents(
     body: QueryRequest,
     request: Request,
-    user_id: str = Depends(get_current_user_id),
+    principal: Principal = Depends(get_current_principal),
 ):
     """Search uploaded documents using semantic similarity.
 
     Embeds the question, searches ChromaDB for the most relevant
     chunks, and returns them ranked by similarity score with
     page numbers for citation.
+
+    A sync def: FastAPI runs the blocking embedding and Chroma calls in its
+    threadpool, so they never stall the event loop.
     """
     settings = request.app.state.settings
 
     retrieval_k = settings.rerank_candidates if settings.enable_rerank else body.top_k
-    results = retrieve_chunks(
-        query=body.question,
-        collection_name=settings.chroma_collection,
-        top_k=retrieval_k,
-        doc_id=body.document_id,
-        host=settings.chroma_host,
-        port=settings.chroma_port,
-        user_id=user_id,
-    )
+    try:
+        results = retrieve_chunks(
+            query=body.question,
+            collection_name=settings.chroma_collection,
+            top_k=retrieval_k,
+            doc_id=body.document_id,
+            host=settings.chroma_host,
+            port=settings.chroma_port,
+            user_id=None if settings.field_mode else principal.sub,
+            allowed_groups=principal.groups,
+            field_mode=settings.field_mode,
+            # Upload never uses persist_dir, so non-field mode must not either.
+            persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
+        )
+    except ChromaUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Document store unavailable"
+        ) from exc
 
     if settings.enable_rerank and results:
         results = rerank(query=body.question, chunks=results, top_k=body.top_k)

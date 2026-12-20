@@ -1,13 +1,13 @@
 import structlog
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from docmind.core.auth import get_current_user_id
+from docmind.core.auth import Principal, get_current_principal
 from docmind.core.chat import generate_answer
 from docmind.core.rerank import rerank
-from docmind.core.retrieval import retrieve_chunks
+from docmind.core.retrieval import ChromaUnavailableError, retrieve_chunks
 from docmind.core.session import session_store
 
 router = APIRouter()
@@ -44,10 +44,10 @@ class AskResponse(BaseModel):
 
 @router.post("/ask", response_model=AskResponse)
 @limiter.limit("30/minute")
-async def ask_question(
+def ask_question(
     request: Request,
     body: AskRequest,
-    user_id: str = Depends(get_current_user_id),
+    principal: Principal = Depends(get_current_principal),
 ):
     """Ask a question about uploaded documents.
 
@@ -59,24 +59,43 @@ async def ask_question(
 
     If Ollama is unavailable, returns retrieved chunks directly
     instead of failing (graceful degradation).
+
+    A sync def: FastAPI runs the blocking embedding, Chroma and LLM calls in
+    its threadpool, so they never stall the event loop.
     """
     settings = request.app.state.settings
 
     # When re-ranking is enabled, fetch a larger candidate set then narrow it.
     retrieval_k = settings.rerank_candidates if settings.enable_rerank else body.top_k
-    # Resolve session -- scoped to user_id to prevent cross-user hijacking
-    session = session_store.get_or_create(body.session_id, user_id)
+    # Resolve session -- scoped to the owner to prevent cross-user hijacking.
+    # In field mode the owner includes the groups: a group change starts a
+    # fresh session, so old answers never reach a user with new access.
+    session_owner = (
+        f"{principal.sub}|{','.join(sorted(principal.groups))}"
+        if settings.field_mode
+        else principal.sub
+    )
+    session = session_store.get_or_create(body.session_id, session_owner)
     prior_turns = session.recent_turns(settings.session_window)
 
-    chunks = retrieve_chunks(
-        query=body.question,
-        collection_name=settings.chroma_collection,
-        top_k=retrieval_k,
-        doc_id=body.document_id,
-        host=settings.chroma_host,
-        port=settings.chroma_port,
-        user_id=user_id,
-    )
+    try:
+        chunks = retrieve_chunks(
+            query=body.question,
+            collection_name=settings.chroma_collection,
+            top_k=retrieval_k,
+            doc_id=body.document_id,
+            host=settings.chroma_host,
+            port=settings.chroma_port,
+            user_id=None if settings.field_mode else principal.sub,
+            allowed_groups=principal.groups,
+            field_mode=settings.field_mode,
+            # Upload never uses persist_dir, so non-field mode must not either.
+            persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
+        )
+    except ChromaUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Document store unavailable"
+        ) from exc
 
     if settings.enable_rerank and chunks:
         chunks = rerank(query=body.question, chunks=chunks, top_k=body.top_k)

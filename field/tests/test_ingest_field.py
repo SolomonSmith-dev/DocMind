@@ -3,10 +3,6 @@
 No test calls a language model or the network.
 """
 
-# The fixtures are imported (T8 registers them in conftest.py), so their use
-# as test parameters reads as a redefinition to pyflakes.
-# ruff: noqa: F811
-
 import hashlib
 import json
 import shutil
@@ -20,15 +16,7 @@ from docmind.core import retrieval
 from docmind.core.ingest import Chunk
 from field import ingest
 from field.acl import AccessRules, load_access_rules, resolve_groups
-from field.tests._ingest_fixtures import (  # noqa: F401
-    FIELD_COLLECTION,
-    RULES_PATH,
-    _field_chroma_client,
-    access_rules_fixture,
-    field_chroma_collection,
-    field_ingest_report,
-    ocr_available,
-)
+from field.tests._ingest_fixtures import FIELD_COLLECTION, RULES_PATH, ocr_available
 from field.versioning import (
     SupersessionInfo,
     VersionInfo,

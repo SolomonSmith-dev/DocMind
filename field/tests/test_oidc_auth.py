@@ -1,9 +1,5 @@
 """T7a: field-mode OIDC auth (Keycloak RS256) and the non-field fallback."""
 
-# The fixtures are imported (T8 registers them in conftest.py), so their use
-# as test parameters reads as a redefinition to pyflakes.
-# ruff: noqa: F811
-
 import base64
 import hashlib
 import hmac
@@ -18,12 +14,7 @@ from docmind.app import create_app
 from docmind.config import DEFAULT_JWT_SECRET
 from docmind.core.auth import create_access_token
 from field.oidc_test_harness import USERS, LocalOidcHarness
-from field.tests._oidc_fixtures import (  # noqa: F401
-    field_test_client,
-    mock_jwks_server,
-    prepare_test_app,
-    rsa_oidc_keypair,
-)
+from field.tests._oidc_fixtures import prepare_test_app
 
 
 def _me(client: TestClient, token: str):

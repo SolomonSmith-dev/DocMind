@@ -66,3 +66,25 @@ def acl_metadata_dict(
 ) -> dict[str, bool]:
     """One boolean per valid group, for Chroma: ``{"acl_managers": True, ...}``."""
     return {f"acl_{group}": group in groups for group in valid_groups}
+
+
+def build_chroma_acl_where(
+    allowed_groups: Sequence[str],
+    include_superseded: bool = False,
+    doc_id: str | None = None,
+) -> dict:
+    """The one Chroma `where` filter for a field-mode query.
+
+    A chunk matches when any of the groups may read it (``$or``). Superseded
+    chunks are left out unless `include_superseded`. Raises PermissionError
+    when there are no groups: no groups means no access, never all access.
+    """
+    if not allowed_groups:
+        raise PermissionError("no access groups: retrieval denied")
+    acl = [{f"acl_{group}": {"$eq": True}} for group in dict.fromkeys(allowed_groups)]
+    clauses = [acl[0] if len(acl) == 1 else {"$or": acl}]
+    if not include_superseded:
+        clauses.append({"is_superseded": {"$eq": False}})
+    if doc_id:
+        clauses.append({"doc_id": {"$eq": doc_id}})
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}

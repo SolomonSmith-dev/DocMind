@@ -1,9 +1,10 @@
-"""OIDC fixtures for field tests. T8 registers them in conftest.py; until
-then, import them explicitly in the test module."""
+"""OIDC fixtures for field tests. `field/tests/conftest.py` registers them;
+test modules use them by name and import only the helpers."""
 
 from collections.abc import Iterator
 from pathlib import Path
 
+import chromadb
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from docmind.api import ask as ask_router
 from docmind.api import auth as auth_router
 from docmind.api import upload as upload_router
 from docmind.app import create_app
-from docmind.core.retrieval import reset_client
+from docmind.core.retrieval import reset_client, set_client
 from docmind.core.session import session_store
 from docmind.core.store import document_store
 from field.oidc_test_harness import LocalOidcHarness
@@ -52,12 +53,22 @@ def mock_jwks_server(rsa_oidc_keypair: LocalOidcHarness) -> Iterator[LocalOidcHa
 @pytest.fixture
 def field_test_client(
     mock_jwks_server: LocalOidcHarness,
+    _field_chroma_client: chromadb.ClientAPI,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> Iterator[TestClient]:
-    """A field-mode TestClient wired to the harness. No default auth header."""
+    """A field-mode TestClient wired to the harness. No default auth header.
+
+    Chroma is the injected in-process client (field mode never falls back
+    to in-memory on its own). Limiters and sessions start empty. Request
+    `field_chroma_collection` too for the ingested seed-42 data.
+    """
     for name, value in mock_jwks_server.env().items():
         monkeypatch.setenv(name, value)
     app = prepare_test_app(create_app(), tmp_path)
-    with TestClient(app) as client:
-        yield client
+    set_client(_field_chroma_client)
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        reset_client()
