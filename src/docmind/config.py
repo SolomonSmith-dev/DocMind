@@ -35,6 +35,19 @@ class Settings(BaseSettings):
     # Otherwise boot refuses the built-in secrets and passwords.
     allow_insecure_defaults: bool = False
 
+    # Field mode: OIDC (Keycloak) auth replaces local login and upload.
+    field_mode: bool = False
+    # External URL; must equal the token's `iss` claim exactly.
+    oidc_issuer_url: str = ""
+    # Internal URL the API fetches signing keys from (split from the issuer).
+    oidc_jwks_url: str = ""
+    oidc_audience: str = "docmind-api"
+    oidc_client_id: str = "docmind-web"
+    oidc_redirect_path: str = "/oidc/callback"
+    oidc_groups_claim: str = "groups"
+    oidc_clock_skew_seconds: int = 30
+    chroma_persist_dir: str = ""
+
     model_config = {"env_file": ".env", "env_prefix": "DOCMIND_"}
 
 
@@ -44,7 +57,24 @@ DEFAULT_DEMO_PASSWORD = Settings.model_fields["demo_password"].default
 
 
 def check_boot_secrets(settings: Settings) -> None:
-    """Refuse to start with the built-in JWT secret or default passwords."""
+    """Refuse to start with the built-in JWT secret or default passwords.
+
+    Field mode needs OIDC settings instead of local secrets. Its check runs
+    before the insecure-defaults escape so that flag can never disable it.
+    """
+    if settings.field_mode:
+        missing = [
+            f"DOCMIND_{name.upper()}"
+            for name in ("oidc_issuer_url", "oidc_jwks_url", "oidc_audience")
+            if not getattr(settings, name).strip()
+        ]
+        if missing:
+            raise RuntimeError(
+                "Refusing to boot in field mode without OIDC settings: set "
+                + ", ".join(missing)
+                + "."
+            )
+        return
     if settings.allow_insecure_defaults:
         return
     problems = []

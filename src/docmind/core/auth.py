@@ -2,7 +2,9 @@
 
 Provides:
 - POST /api/auth/token: issue a JWT for a username/password pair
-- get_current_user_id(): FastAPI dependency that validates Bearer tokens
+- get_current_principal(): FastAPI dependency that validates Bearer tokens
+  (local HS256, or Keycloak RS256 via field.oidc in field mode)
+- get_current_user_id(): wrapper returning only the subject
 
 User store: in-memory dict for this iteration. Production deployments
 should replace this with a database-backed user table.
@@ -10,6 +12,7 @@ should replace this with a database-backed user table.
 Token format: HS256 JWT with {"sub": username, "exp": expiry}.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -83,17 +86,40 @@ def decode_token(token: str, secret_key: str, algorithm: str) -> str:
         ) from exc
 
 
-async def get_current_user_id(
+@dataclass(frozen=True)
+class Principal:
+    sub: str
+    username: str
+    role: str  # "managers" | "leasing" | "maintenance" | "local"
+    groups: tuple[str, ...]
+    auth_mode: str  # "oidc" | "local"
+
+
+def get_current_principal(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
-) -> str:
-    """FastAPI dependency: validate Bearer token and return the username.
+) -> Principal:
+    """FastAPI dependency: validate the Bearer token and return its Principal.
 
-    Reads JWT settings from request.app.state.settings so no factory is needed.
+    A sync def on purpose: FastAPI runs it in the threadpool, so a blocking
+    JWKS fetch in field mode never stalls the event loop.
     """
     settings = request.app.state.settings
-    return decode_token(
+    if settings.field_mode:
+        # Lazy import: non-field installs never load the field package.
+        from field.oidc import verify_oidc_token
+
+        return verify_oidc_token(credentials.credentials, settings)
+    sub = decode_token(
         credentials.credentials,
         settings.jwt_secret_key,
         settings.jwt_algorithm,
     )
+    return Principal(sub=sub, username=sub, role="local", groups=(), auth_mode="local")
+
+
+async def get_current_user_id(
+    principal: Annotated[Principal, Depends(get_current_principal)],
+) -> str:
+    """FastAPI dependency: the authenticated subject, in either auth mode."""
+    return principal.sub

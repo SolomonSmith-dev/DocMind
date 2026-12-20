@@ -22,7 +22,12 @@ def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.state.settings = settings
     app.state.limiter = limiter
-    app.state.users = build_users(settings.admin_password, settings.demo_password)
+    # Field mode keeps no local accounts: Keycloak owns identity.
+    app.state.users = (
+        {}
+        if settings.field_mode
+        else build_users(settings.admin_password, settings.demo_password)
+    )
 
     # Exception handler for rate limit exceeded
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -39,7 +44,10 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router, tags=["health"])
     app.include_router(auth.router, prefix="/api", tags=["auth"])
-    app.include_router(upload.router, prefix="/api", tags=["upload"])
+    # Field mode ingests only through the field-ingest CLI, so upload and
+    # the per-owner document list are not mounted at all (404).
+    if not settings.field_mode:
+        app.include_router(upload.router, prefix="/api", tags=["upload"])
     app.include_router(query.router, prefix="/api", tags=["query"])
     app.include_router(ask.router, prefix="/api", tags=["ask"])
 
