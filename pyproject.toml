@@ -40,7 +40,7 @@ anthropic = ["anthropic"]
 
 [tool.setuptools]
 package-dir = { docmind = "src/docmind", field = "field" }
-packages = ["docmind", "docmind.api", "docmind.core", "field", "field.corpus"]
+packages = ["docmind", "docmind.api", "docmind.core", "field", "field.corpus", "field.eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "field/tests"]
