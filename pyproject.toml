@@ -35,8 +35,11 @@ dev = [
     "ruff>=0.3",
     "pip-audit>=2.7",
 ]
-ocr = ["ocrmypdf"]
+ocr = ["ocrmypdf==17.15.1"]
 anthropic = ["anthropic"]
+
+[project.scripts]
+field-ingest = "field.ingest:main"
 
 [tool.setuptools]
 package-dir = { docmind = "src/docmind", field = "field" }

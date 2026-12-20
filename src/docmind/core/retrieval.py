@@ -22,52 +22,107 @@ from docmind.core.ingest import Chunk
 
 logger = structlog.get_logger()
 
-# Module-level client — initialized once
+
+class ChromaUnavailableError(RuntimeError):
+    """Field mode cannot reach ChromaDB. It never falls back to in-memory."""
+
+
+# Module-level client — initialized once per (host, port, persist_dir, field_mode)
 _client: chromadb.ClientAPI | None = None
+_client_key: tuple[str, int, str, bool] | None = None
+_injected_client: bool = False
+
+
+def set_client(client: chromadb.ClientAPI | None) -> None:
+    """Use `client` for every call until reset_client(). For in-process tests."""
+    global _client, _client_key, _injected_client
+    _client, _client_key, _injected_client = client, None, client is not None
 
 
 def get_client(
     host: str = "localhost",
     port: int = 8000,
+    field_mode: bool = False,
+    persist_dir: str = "",
 ) -> chromadb.ClientAPI:
     """Get or create the ChromaDB client.
 
-    In production (Docker), connects to the ChromaDB service.
-    Falls back to ephemeral (in-memory) if connection fails,
-    which is also what tests use.
+    With `persist_dir`, opens a local on-disk store. Otherwise connects to
+    the ChromaDB service. If that fails, non-field mode falls back to
+    ephemeral (in-memory), which is also what tests use; field mode raises
+    ChromaUnavailableError.
     """
-    global _client
-    if _client is None:
+    global _client, _client_key
+    key = (host, port, persist_dir, field_mode)
+    if _client is not None and (_injected_client or _client_key == key):
+        return _client
+    _client = _client_key = None
+    if persist_dir:
+        client = chromadb.PersistentClient(path=persist_dir)
+    else:
         try:
-            _client = chromadb.HttpClient(host=host, port=port)
-            _client.heartbeat()  # verify connection
+            client = chromadb.HttpClient(host=host, port=port)
+            client.heartbeat()  # verify connection
             logger.info("chromadb_connected", host=host, port=port)
-        except Exception:
+        except Exception as exc:
+            if field_mode:
+                raise ChromaUnavailableError(
+                    f"ChromaDB is not reachable at {host}:{port}"
+                ) from exc
             logger.warning(
                 "chromadb_http_failed_using_ephemeral",
                 host=host,
                 port=port,
             )
-            _client = chromadb.EphemeralClient()
+            client = chromadb.EphemeralClient()
+    _client, _client_key = client, key
     return _client
 
 
 def reset_client() -> None:
     """Reset the client. Used in tests to ensure isolation."""
-    global _client
-    _client = None
+    set_client(None)
 
 
 def get_collection(
     name: str = "docmind",
     host: str = "localhost",
     port: int = 8000,
+    metadata: dict | None = None,
+    field_mode: bool = False,
+    persist_dir: str = "",
 ) -> chromadb.Collection:
-    """Get or create a ChromaDB collection."""
-    client = get_client(host=host, port=port)
+    """Get or create a ChromaDB collection.
+
+    Chroma uses the metadata only when it creates the collection.
+    """
+    client = get_client(
+        host=host, port=port, field_mode=field_mode, persist_dir=persist_dir
+    )
     return client.get_or_create_collection(
         name=name,
-        metadata={"hnsw:space": "cosine"},
+        metadata={**(metadata or {}), "hnsw:space": "cosine"},
+    )
+
+
+def set_collection_metadata(
+    metadata: dict[str, object],
+    name: str = "docmind",
+    host: str = "localhost",
+    port: int = 8000,
+    field_mode: bool = False,
+    persist_dir: str = "",
+) -> None:
+    """Replace the collection's metadata.
+
+    `hnsw:*` keys are dropped: Chroma refuses to change them after creation
+    (the distance function stays in the collection's configuration).
+    """
+    collection = get_collection(
+        name, host, port, field_mode=field_mode, persist_dir=persist_dir
+    )
+    collection.modify(
+        metadata={k: v for k, v in metadata.items() if not k.startswith("hnsw:")}
     )
 
 
@@ -77,6 +132,10 @@ def store_chunks(
     host: str = "localhost",
     port: int = 8000,
     user_id: str | None = None,
+    extra_metadatas: list[dict[str, object]] | None = None,
+    collection_metadata: dict[str, object] | None = None,
+    field_mode: bool = False,
+    persist_dir: str = "",
 ) -> int:
     """Generate embeddings for chunks and store them in ChromaDB.
 
@@ -84,14 +143,17 @@ def store_chunks(
     - id: unique identifier (doc_id + chunk_index)
     - embedding: dense vector from sentence-transformers
     - document: the chunk text
-    - metadata: doc_id, page_number, source_filename, chunk_index, user_id
+    - metadata: doc_id, page_number, source_filename, chunk_index, user_id,
+      plus that chunk's entry in `extra_metadatas` (it cannot replace those 5)
 
     user_id is stored in metadata to enable per-user filtering at query time.
     """
     if not chunks:
         return 0
 
-    collection = get_collection(collection_name, host, port)
+    collection = get_collection(
+        collection_name, host, port, field_mode=field_mode, persist_dir=persist_dir
+    )
 
     texts = [c.text for c in chunks]
     embeddings = generate_embeddings(texts)
@@ -107,13 +169,25 @@ def store_chunks(
         }
         for c in chunks
     ]
+    if extra_metadatas is not None:
+        metadatas = [
+            {**extra, **base}
+            for base, extra in zip(metadatas, extra_metadatas, strict=True)
+        ]
 
-    collection.add(
+    # Field ids come from the file content, and add() silently keeps the old
+    # row for an id it already has. A second ingest must replace it.
+    write = collection.upsert if field_mode else collection.add
+    write(
         ids=ids,
         embeddings=embeddings,
         documents=texts,
         metadatas=metadatas,
     )
+    if collection_metadata is not None:
+        set_collection_metadata(
+            collection_metadata, collection_name, host, port, field_mode, persist_dir
+        )
 
     logger.info(
         "chunks_stored",
@@ -146,6 +220,8 @@ def retrieve_chunks(
     host: str = "localhost",
     port: int = 8000,
     user_id: str | None = None,
+    field_mode: bool = False,
+    persist_dir: str = "",
 ) -> list[RetrievalResult]:
     """Find the top-k most relevant chunks for a query.
 
@@ -154,7 +230,9 @@ def retrieve_chunks(
 
     Returns results sorted by relevance (highest score first).
     """
-    collection = get_collection(collection_name, host, port)
+    collection = get_collection(
+        collection_name, host, port, field_mode=field_mode, persist_dir=persist_dir
+    )
 
     query_embedding = generate_embeddings([query])
 

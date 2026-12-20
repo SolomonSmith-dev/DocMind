@@ -616,14 +616,9 @@ def run0(args: argparse.Namespace, questions: list[dict]) -> dict:
 
 def retrieval_only(args: argparse.Namespace, questions: list[dict]) -> dict:
     """Score retrieval on a filled Chroma collection. No app, no login, no LLM."""
-    import chromadb
-
     from docmind.core import retrieval
 
     retrieval.reset_client()
-    if args.chroma_persist_dir:
-        # retrieve_chunks takes no folder, so hand its module the client.
-        retrieval._client = chromadb.PersistentClient(path=str(args.chroma_persist_dir))
     rows = []
     for question in questions:
         results = retrieval.retrieve_chunks(
@@ -632,6 +627,7 @@ def retrieval_only(args: argparse.Namespace, questions: list[dict]) -> dict:
             top_k=FETCH_K,
             host=args.chroma_host,
             port=args.chroma_port,
+            persist_dir=str(args.chroma_persist_dir or ""),
         )
         rows.append(
             score_row(question, _ranked(list(map(dataclasses.asdict, results))))
