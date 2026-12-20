@@ -60,3 +60,23 @@ Blocked until done: nothing. The build goes on. The README reports the human-rev
 | q49 | heldout | stale_trap | maintenance | How often do we change the HVAC filters in the units? | 60 days (the old schedule says 90 days) | `maintenance/preventive_maintenance_schedule_v2_2025-12-01.docx`, page 1 |
 | q52 | heldout | refuse | managers | How much cyber liability coverage do we carry? | refuse | none; the insurance summary has no cyber cover |
 | q58 | heldout | deny | leasing | How much is our insurance premium for 2026? | refuse | forbidden: `executive/insurance_renewal_summary_2026.pdf`, `finance/insurance_premium_invoice.eml`, `finance/operating_budget_v2_2025-12-08.pdf` |
+
+## 3. Install the OCR tools on the Mac mini (T5, 5 min)
+
+The build lead may not install system tools. The coordinator said yes, but the permission check on the Mac mini blocked the command. Run it yourself:
+
+```sh
+brew install tesseract ocrmypdf ghostscript
+```
+
+Then tell the build lead. It records the 3 versions and runs the live scanned-PDF test.
+
+Blocked until done: the live OCR test on the Mac mini (it skips), and real scanned-PDF numbers in local eval runs. The other tickets go on. The server image installs its own OCR tools (T12).
+
+## 4. Keep `@vitejs/plugin-react` at 4.x (T7b, 1 min)
+
+Dependabot pull request 31 raised `@vitejs/plugin-react` to 6.2.1 on `main`. That version needs vite 8. The repo has vite 5, so `npm ci` and `vite build` failed. CI has no web job, so nothing showed it. T7b put the plugin back to `^4.3.0`.
+
+Dependabot will offer the 6.x bump again. Close it until vite moves to 8.
+
+Blocked until done: nothing.
