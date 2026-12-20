@@ -191,13 +191,12 @@ def test_run0_limiter_reset_allows_80_uploads(client, seed42_corpus_dir, monkeyp
 
     files, failed = ingest["files_by_format"], ingest["failed_by_format"]
     assert sum(files.values()) == 80
-    assert failed["xlsx"] == files["xlsx"]
-    assert failed["pdf_scan"] == files["pdf_scan"] == 10
+    # Since T6 the upload route takes XLSX and EML. The Run 0 numbers in
+    # results/run0.json are from the product before that (commit 40f21a6).
+    assert failed == {"pdf_scan": files["pdf_scan"]} and files["pdf_scan"] == 10
     reasons = {(f["format"], f["reason_code"]) for f in ingest["failures"]}
-    assert {("xlsx", "HTTP_415"), ("pdf_scan", "NO_TEXT_EXTRACTED")} <= reasons
-    # libmagic decides what an .eml is: rejected, or taken as plain text.
-    assert failed.get("eml", 0) + len(ingest["format_drift"]) == files["eml"]
-    assert not {"pdf_text", "docx", "txt"} & failed.keys()
+    assert reasons == {("pdf_scan", "NO_TEXT_EXTRACTED")}
+    assert len(ingest["format_drift"]) == files["eml"]
 
     # The limit is real: with no reset, the 11th upload in a minute is refused.
     run.reset_limiters()

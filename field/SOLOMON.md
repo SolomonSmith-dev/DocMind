@@ -61,17 +61,17 @@ Blocked until done: nothing. The build goes on. The README reports the human-rev
 | q52 | heldout | refuse | managers | How much cyber liability coverage do we carry? | refuse | none; the insurance summary has no cyber cover |
 | q58 | heldout | deny | leasing | How much is our insurance premium for 2026? | refuse | forbidden: `executive/insurance_renewal_summary_2026.pdf`, `finance/insurance_premium_invoice.eml`, `finance/operating_budget_v2_2025-12-08.pdf` |
 
-## 3. Install the OCR tools on the Mac mini (T5, 5 min)
+## 3. Install the OCR tools on the Mac mini (T5, 5 min): DONE 2026-12-19
 
-The build lead may not install system tools. The coordinator said yes, but the permission check on the Mac mini blocked the command. Run it yourself:
+You ran `brew install tesseract ocrmypdf ghostscript`. Installed versions, checked by the build lead in `/opt/homebrew/bin`:
 
-```sh
-brew install tesseract ocrmypdf ghostscript
-```
+| Tool | Version |
+| --- | --- |
+| tesseract | 5.5.6 |
+| ocrmypdf | 17.15.1 (the same as the `ocr` extra pin in `pyproject.toml`) |
+| ghostscript | 10.08.1 |
 
-Then tell the build lead. It records the 3 versions and runs the live scanned-PDF test.
-
-Blocked until done: the live OCR test on the Mac mini (it skips), and real scanned-PDF numbers in local eval runs. The other tickets go on. The server image installs its own OCR tools (T12).
+Nothing more to do. The server image installs its own OCR tools (T12).
 
 ## 4. Keep `@vitejs/plugin-react` at 4.x (T7b, 1 min)
 

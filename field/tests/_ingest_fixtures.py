@@ -63,7 +63,7 @@ def field_ingest_report(
             collection=FIELD_COLLECTION,
             ocr=ocr_available(),
             reset_collection=True,
-            skip_unsupported=True,  # T6 turns this off
+            skip_unsupported=False,
             scan_text_fallback_path=data_dir / "ground_truth_pages.json",
         )
     finally:

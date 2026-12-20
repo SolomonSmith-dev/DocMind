@@ -112,4 +112,38 @@ All 5 refuse rows were refused, so no row is `threshold`.
 - **Rank ties.** Chroma returns two chunks with the same score in a different order from one index build to the next. Copies and versions of a file share chunk text, so the tie sits at rank 5 for q06 and q10, and the file at rank 5 changed between passes. The runner fetches the top 20 and breaks ties by file name and page. With that rule, 8 passes gave the same fingerprint. The top 5 that `/api/ask` gives to the model can still differ at a tie.
 - **Citations.** The model often ends its answer with the product's own chunk tag, `<DOCUMENT_CHUNK page=1 source="file.pdf">`. The parser counts that tag as a citation when it holds a file name. q03 has a tag with no file name, so it has no citation.
 - **DOCX text.** The product's DOCX extraction (`extract_pages_docx`, python-docx 1.2.0) writes each paragraph and each table cell three times in a row, with no break between the copies: "StepStepStep | ResultResultResult". All 20 DOCX files give about three times the characters of the ground truth (`smoking_policy.docx`: 1,319 against 457). The DOCX questions still passed in Run 0. The fix belongs to the ingest seam (T6).
+- **Run 0 is a snapshot.** Since T6 the upload route takes XLSX and EML, so `--mode run0` on a later commit does not give these numbers again. Check out commit `40f21a6` to repeat Run 0.
 - **Model variance.** The model is not seeded. An earlier run on the same product and index gave 9 false refusals (q17 was refused) and 9 of 11 correct citations. Hit@5, answer accuracy, refusal recall, stale-trap and leak counts were the same.
+
+## After the connectors (T5 and T6): retrieval only, dev split
+
+This is a retrieval check, not a run with the model. The field ingest read the 80 files with real OCR. Then the 20 answerable dev questions went through retrieval with no access filter (T8 adds the filter). Nothing was tuned.
+
+| Fact | Value |
+| --- | --- |
+| Measured | 2026-12-20 07:41 UTC (2026-12-19 23:41 PST), Mac mini |
+| OCR tools (pinned) | `ocrmypdf` 17.15.1, `tesseract` 5.5.6, `ghostscript` 10.08.1 |
+| Ingest | 80 found, 76 parsed, 10 scans read by OCR, 4 duplicates skipped, 6 superseded flagged, 0 failed, 257 chunks |
+| Rank fingerprint | `981972fe802f5c67` |
+
+Commands:
+
+```
+field-ingest --reset-collection --chroma-persist-dir field/.chroma_local
+python field/eval/run.py --mode retrieval-only --split dev --chroma-persist-dir field/.chroma_local
+```
+
+| Format | Hit@5, Run 0 | Hit@5 now | Hit@1 now |
+| --- | --- | --- | --- |
+| All | 11 of 20 | 19 of 20 | 15 of 20 |
+| Text PDF | 5 of 5 | 5 of 5 | 4 of 5 |
+| DOCX | 4 of 4 | 4 of 4 | 2 of 4 |
+| TXT | 2 of 2 | 2 of 2 | 2 of 2 |
+| Scanned PDF | 0 of 4 | 3 of 4 | 3 of 4 |
+| EML | 0 of 2 | 2 of 2 | 2 of 2 |
+| XLSX | 0 of 3 | 3 of 3 | 2 of 3 |
+
+- **The one hit@5 miss is q04.** The right file is at rank 1, on page 1. The gold page is page 2 and it is not in the top 5.
+- **Stale traps.** For q18 and q19 the old version ranks at or above the current version. Retrieval does not prefer the current file yet (T9).
+- **DOCX text.** The triple-text fault from Run 0 is fixed: each paragraph and table cell is read once.
+- **The existing eval did not move.** `evals/page_citation.py` still gives page hit@5 17 of 20.

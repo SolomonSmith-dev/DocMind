@@ -52,9 +52,15 @@ _SUPPORTED = {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ),
     ".txt": ("txt", "text/plain"),
+    ".xlsx": (
+        "xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ),
+    ".eml": ("eml", "message/rfc822"),
 }
-# T6 moves these two into _SUPPORTED.
-_NOT_YET = {".xlsx": "xlsx", ".eml": "eml"}
+# extension -> report format, for formats whose parser is planned and not
+# built. --skip-unsupported lists these as skipped. None is waiting now.
+_NOT_YET: dict[str, str] = {}
 _OCR_TIMEOUT_S = 300
 STAND_IN = "stand-in scan text, not OCR"
 
@@ -336,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--skip-unsupported",
         action="store_true",
-        help="list .xlsx and .eml files as skipped, not as failures",
+        help="list files of a planned format as skipped (no such format now)",
     )
     parser.add_argument(
         "--dry-run",

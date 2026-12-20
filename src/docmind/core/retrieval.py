@@ -143,8 +143,9 @@ def store_chunks(
     - id: unique identifier (doc_id + chunk_index)
     - embedding: dense vector from sentence-transformers
     - document: the chunk text
-    - metadata: doc_id, page_number, source_filename, chunk_index, user_id,
-      plus that chunk's entry in `extra_metadatas` (it cannot replace those 5)
+    - metadata: doc_id, page_number, page_label, source_filename, chunk_index,
+      user_id, plus that chunk's entry in `extra_metadatas` (it cannot
+      replace those 6)
 
     user_id is stored in metadata to enable per-user filtering at query time.
     """
@@ -163,6 +164,8 @@ def store_chunks(
         {
             "doc_id": c.doc_id,
             "page_number": c.page_number,
+            # Chroma metadata has no null, so "no label" is stored as "".
+            "page_label": c.page_label or "",
             "chunk_index": c.chunk_index,
             "source_filename": c.source_filename,
             "user_id": user_id or "",
@@ -210,6 +213,7 @@ class RetrievalResult:
     doc_id: str
     source_filename: str
     chunk_index: int
+    page_label: str | None = None
 
 
 def retrieve_chunks(
@@ -273,6 +277,8 @@ def retrieve_chunks(
                     doc_id=meta["doc_id"],
                     source_filename=meta["source_filename"],
                     chunk_index=meta["chunk_index"],
+                    # .get: chunks stored before this key existed have none.
+                    page_label=meta.get("page_label") or None,
                 )
             )
 

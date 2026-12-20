@@ -43,7 +43,7 @@ SMOKING = "policies/smoking_policy.docx"
 CHECKLIST = "maintenance/boiler_room_shutdown_checklist.txt"
 DRY_RUN_LINE = (
     "found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6"
-    " failed=0 skipped_unsupported=20\n"
+    " failed=0 skipped_unsupported=0\n"
 )
 
 
@@ -165,7 +165,6 @@ def test_dedupe_same_rules_skips_duplicate(
         str(seed42_corpus_dir.parent / "manifest.json"),
         "--report",
         str(report_path),
-        "--skip-unsupported",
         "--dry-run",
     ]
     capsys.readouterr()  # drop what the fixtures printed
@@ -175,9 +174,9 @@ def test_dedupe_same_rules_skips_duplicate(
 
     totals = field_ingest_report["totals"]
     assert totals["found"] == 80 and totals["failed"] == 0
-    assert totals["parsed"] == 56 and totals["deduped_skipped"] == 4
+    assert totals["parsed"] == 76 and totals["deduped_skipped"] == 4
     assert totals["ocr_applied"] + totals["scan_text_stand_in"] == 10
-    assert len(field_ingest_report["skipped_unsupported"]) == 20
+    assert field_ingest_report["skipped_unsupported"] == []
     # (found, parsed, deduped, superseded): the corpus table of the design.
     assert {
         name: (c["found"], c["parsed"], c["deduped"], c["superseded"])
@@ -187,8 +186,8 @@ def test_dedupe_same_rules_skips_duplicate(
         "pdf_scan": (10, 10, 0, 0),
         "docx": (20, 18, 2, 2),
         "txt": (7, 6, 1, 0),
-        "xlsx": (6, 0, 0, 0),
-        "eml": (14, 0, 0, 0),
+        "xlsx": (6, 6, 0, 0),
+        "eml": (14, 14, 0, 0),
     }
 
     manifest = _manifest(seed42_corpus_dir)
@@ -199,7 +198,7 @@ def test_dedupe_same_rules_skips_duplicate(
     originals = {f["duplicate_of"] for f in manifest["files"] if f["is_duplicate"]}
     assert len(copies) == 4 and SMOKING in originals
     assert not copies & stored_paths and originals <= stored_paths
-    assert len(stored_paths) == 56
+    assert len(stored_paths) == 76
 
     # Two copies under the same rule: one stored document, no conflict entry.
     sha = next(

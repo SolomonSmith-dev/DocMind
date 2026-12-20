@@ -26,6 +26,7 @@ class CitationInfo(BaseModel):
     page_number: int
     source_filename: str
     text_snippet: str
+    page_label: str | None = None
 
 
 class AskResponse(BaseModel):
@@ -110,6 +111,7 @@ async def ask_question(
                 page_number=c.page_number,
                 source_filename=c.source_filename,
                 text_snippet=c.text_snippet,
+                page_label=c.page_label,
             )
             for c in result.citations
         ],

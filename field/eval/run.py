@@ -206,7 +206,8 @@ def upload_corpus(client, corpus_dir: Path, manifest: dict) -> dict:
 
     A failure is a rejected file (HTTP 415 or 422) or a stored file with 0
     chunks. An accepted `.eml` is format drift: the product can only have
-    taken it as plain text.
+    taken it as plain text. That holds for the Run 0 product only (commit
+    40f21a6); since T6 the upload route parses `.eml` as an email.
     """
     failures, drift = [], []
     for entry in manifest["files"]:

@@ -22,6 +22,7 @@ class Source(BaseModel):
     score: float
     document_id: str
     source_filename: str
+    page_label: str | None = None
 
 
 class QueryResponse(BaseModel):
@@ -64,6 +65,7 @@ async def query_documents(
             score=r.score,
             document_id=r.doc_id,
             source_filename=r.source_filename,
+            page_label=r.page_label,
         )
         for r in results
     ]

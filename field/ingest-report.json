@@ -1,20 +1,20 @@
 {
-  "run_id": "2026-12-20T07:14:31Z",
+  "run_id": "2026-12-20T07:38:05Z",
   "corpus_dir": "field/corpus/files",
   "manifest_sha256": "1def875ed413903ef681681d03d921082fe94f53339d62561b6b921fa4c64d59",
   "synthetic": true,
   "dry_run": false,
-  "scan_text_source": "stand-in scan text, not OCR",
+  "scan_text_source": "ocrmypdf",
   "totals": {
     "found": 80,
-    "parsed": 56,
-    "ocr_applied": 0,
-    "scan_text_stand_in": 10,
+    "parsed": 76,
+    "ocr_applied": 10,
+    "scan_text_stand_in": 0,
     "deduped_skipped": 4,
     "superseded_flagged": 6,
     "acl_conflicts": 1,
     "failed": 0,
-    "chunks_written": 303
+    "chunks_written": 257
   },
   "by_format": {
     "docx": {
@@ -27,7 +27,7 @@
     },
     "eml": {
       "found": 14,
-      "parsed": 0,
+      "parsed": 14,
       "ocr": 0,
       "deduped": 0,
       "superseded": 0,
@@ -36,7 +36,7 @@
     "pdf_scan": {
       "found": 10,
       "parsed": 10,
-      "ocr": 0,
+      "ocr": 10,
       "deduped": 0,
       "superseded": 0,
       "failed": 0
@@ -59,7 +59,7 @@
     },
     "xlsx": {
       "found": 6,
-      "parsed": 0,
+      "parsed": 6,
       "ocr": 0,
       "deduped": 0,
       "superseded": 0,
@@ -78,87 +78,6 @@
       ]
     }
   ],
-  "skipped_unsupported": [
-    {
-      "rel_path": "finance/accounts_payable_aging_2026-01.xlsx",
-      "format": "xlsx"
-    },
-    {
-      "rel_path": "finance/insurance_premium_invoice.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "finance/property_tax_appeal_result.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "finance/rent_roll_2026-01.xlsx",
-      "format": "xlsx"
-    },
-    {
-      "rel_path": "finance/utility_costs_2025.xlsx",
-      "format": "xlsx"
-    },
-    {
-      "rel_path": "leases/move_out_confirmation_unit_118.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "leases/noise_warning_unit_309.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "leases/parking_waitlist_reply.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "leases/renewal_reply_unit_204.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "maintenance/after_hours_leak_unit_309.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "maintenance/boiler_part_delay.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "maintenance/elevator_outage_notice_dockside.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "maintenance/hvac_filter_order.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "maintenance/work_order_log_2025_q4.xlsx",
-      "format": "xlsx"
-    },
-    {
-      "rel_path": "vendors/bid_comparison_elevator_2026.xlsx",
-      "format": "xlsx"
-    },
-    {
-      "rel_path": "vendors/boiler_quote_acceptance.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "vendors/elevator_bid_clarification.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "vendors/landscaping_renewal_2026.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "vendors/pest_control_schedule_change.eml",
-      "format": "eml"
-    },
-    {
-      "rel_path": "vendors/vendor_contract_register.xlsx",
-      "format": "xlsx"
-    }
-  ],
+  "skipped_unsupported": [],
   "failures": []
 }

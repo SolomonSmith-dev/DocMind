@@ -200,8 +200,12 @@ def build_prompt(
         "You are DocMind, a document Q&A assistant. "
         "Answer questions based ONLY on the provided document chunks. "
         "Each chunk is wrapped in <DOCUMENT_CHUNK> tags and includes "
-        "a page number. "
-        "Always cite the page number(s) where you found the information. "
+        "a page number and a source file name. A chunk from a spreadsheet "
+        "or an email also includes a locator. "
+        "Always cite where you found the information, with the source file "
+        "name and the page or the locator, in this form: "
+        "[<source file name>, p.<page>] or, when the chunk has a locator, "
+        "[<source file name>, <locator>]. "
         "If the answer is not in the provided chunks, say "
         '"I could not find the answer in the provided documents." '
         "Do NOT use any information from outside the document chunks. "
@@ -212,9 +216,15 @@ def build_prompt(
     context_parts = []
     for chunk in chunks:
         safe_text = sanitize_chunk(chunk.text)
+        locator = ""
+        if chunk.page_label:
+            # A sheet name comes from the file. It must not close the
+            # attribute or the tag.
+            label = re.sub(r'[<>"\r\n]', "", sanitize_chunk(chunk.page_label))
+            locator = f' locator="{label}"'
         context_parts.append(
             f"<DOCUMENT_CHUNK page={chunk.page_number} "
-            f'source="{chunk.source_filename}">\n'
+            f'source="{chunk.source_filename}"{locator}>\n'
             f"{safe_text}\n"
             f"</DOCUMENT_CHUNK>"
         )
@@ -239,7 +249,7 @@ def build_prompt(
         f"Document context:\n\n{context}"
         f"{history_block}\n\n"
         f"Question: {question}\n\n"
-        "Provide a clear answer with page citations. "
+        "Provide a clear answer with citations. "
         "After your answer, on a new line write exactly: "
         "Confidence: N/10 (where N is your confidence from 0 to 10)."
     )
@@ -254,6 +264,7 @@ class Citation:
     page_number: int
     source_filename: str
     text_snippet: str
+    page_label: str | None = None
 
 
 @dataclass
@@ -311,6 +322,7 @@ def generate_answer(
             page_number=c.page_number,
             source_filename=c.source_filename,
             text_snippet=c.text[:100],
+            page_label=c.page_label,
         )
         for c in chunks
     ]
@@ -362,9 +374,8 @@ def generate_answer(
 
         fallback_parts = []
         for c in chunks:
-            fallback_parts.append(
-                f"[Page {c.page_number}, {c.source_filename}]: {c.text}"
-            )
+            place = c.page_label or f"Page {c.page_number}"
+            fallback_parts.append(f"[{place}, {c.source_filename}]: {c.text}")
         fallback_answer = (
             "LLM is currently unavailable. "
             "Here are the most relevant passages from your "
