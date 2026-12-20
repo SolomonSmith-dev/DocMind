@@ -259,6 +259,8 @@ class RetrievalResult:
     chunk_index: int
     page_label: str | None = None
     rel_path: str = ""
+    is_superseded: bool = False
+    superseded_by: str = ""
 
 
 def retrieve_chunks(
@@ -349,6 +351,8 @@ def retrieve_chunks(
                     # .get: chunks stored before this key existed have none.
                     page_label=meta.get("page_label") or None,
                     rel_path=meta.get("rel_path", ""),
+                    is_superseded=bool(meta.get("is_superseded", False)),
+                    superseded_by=meta.get("superseded_by") or "",
                 )
             )
 

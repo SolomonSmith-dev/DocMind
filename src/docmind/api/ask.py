@@ -5,7 +5,7 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from docmind.core.auth import Principal, get_current_principal
-from docmind.core.chat import generate_answer
+from docmind.core.chat import LLMUnavailableError, generate_answer
 from docmind.core.rerank import rerank
 from docmind.core.retrieval import ChromaUnavailableError, retrieve_chunks
 from docmind.core.session import session_store
@@ -40,6 +40,15 @@ class AskResponse(BaseModel):
     # True when confidence falls below DOCMIND_LOW_CONFIDENCE_THRESHOLD.
     low_confidence: bool
     session_id: str | None = None
+    # Field mode: True for every refusal, whatever its cause.
+    refused: bool = False
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
+def _count_or_none(value: object) -> int | None:
+    """A token count, or None for anything else (a test double, no count)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -58,7 +67,8 @@ def ask_question(
     4. Return answer with page citations and confidence score
 
     If Ollama is unavailable, returns retrieved chunks directly
-    instead of failing (graceful degradation).
+    instead of failing (graceful degradation). Field mode never does that:
+    it gives HTTP 503. Its refusals all have one fixed shape (`refused`).
 
     A sync def: FastAPI runs the blocking embedding, Chroma and LLM calls in
     its threadpool, so they never stall the event loop.
@@ -78,6 +88,13 @@ def ask_question(
     session = session_store.get_or_create(body.session_id, session_owner)
     prior_turns = session.recent_turns(settings.session_window)
 
+    include_superseded = False
+    if settings.field_mode:
+        # Lazy: non-field installs never load the field package.
+        from field.versioning import wants_historical_version
+
+        include_superseded = wants_historical_version(body.question)
+
     try:
         chunks = retrieve_chunks(
             query=body.question,
@@ -89,9 +106,15 @@ def ask_question(
             user_id=None if settings.field_mode else principal.sub,
             allowed_groups=principal.groups,
             field_mode=settings.field_mode,
+            include_superseded=include_superseded,
             # Upload never uses persist_dir, so non-field mode must not either.
             persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
         )
+    except PermissionError:
+        if not settings.field_mode:
+            raise
+        # No group means no access. The answer is the uniform refusal.
+        chunks = []
     except ChromaUnavailableError as exc:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Document store unavailable"
@@ -100,15 +123,22 @@ def ask_question(
     if settings.enable_rerank and chunks:
         chunks = rerank(query=body.question, chunks=chunks, top_k=body.top_k)
 
-    result = generate_answer(
-        question=body.question,
-        chunks=chunks,
-        ollama_base_url=settings.ollama_base_url,
-        model=settings.ollama_model,
-        top_k_requested=body.top_k,
-        low_confidence_threshold=settings.low_confidence_threshold,
-        prior_turns=prior_turns if prior_turns else None,
-    )
+    try:
+        result = generate_answer(
+            question=body.question,
+            chunks=chunks,
+            ollama_base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            top_k_requested=body.top_k,
+            low_confidence_threshold=settings.low_confidence_threshold,
+            prior_turns=prior_turns if prior_turns else None,
+            field_mode=settings.field_mode,
+            refusal_score_threshold=settings.refusal_score_threshold,
+        )
+    except LLMUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Language model unavailable"
+        ) from exc
 
     # Record this turn for future context
     session.add_turn(question=body.question, answer=result.answer)
@@ -139,4 +169,8 @@ def ask_question(
         confidence=result.confidence,
         low_confidence=result.low_confidence,
         session_id=session.id,
+        # A MagicMock result (tests/test_session.py) has no real `refused`.
+        refused=result.refused if isinstance(result.refused, bool) else False,
+        input_tokens=_count_or_none(result.input_tokens),
+        output_tokens=_count_or_none(result.output_tokens),
     )

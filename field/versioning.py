@@ -16,6 +16,19 @@ _VERSION_RE = re.compile(
 )
 
 
+# A question that names an old version or a past year asks for superseded files.
+_HISTORICAL_RE = re.compile(
+    r"\b(v\d+|version\s+\d+|previous\s+version|old(er)?\s+version"
+    r"|prior\s+version|superseded|202[0-5])\b",
+    re.IGNORECASE,
+)
+
+
+def wants_historical_version(question: str) -> bool:
+    """True when `question` asks for an old version (an explicit cue, not a guess)."""
+    return bool(_HISTORICAL_RE.search(question))
+
+
 @dataclass(frozen=True)
 class VersionInfo:
     family: str

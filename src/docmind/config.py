@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     oidc_groups_claim: str = "groups"
     oidc_clock_skew_seconds: int = 30
     chroma_persist_dir: str = ""
+    # Field mode: the top chunk must score at least this, or the answer is the
+    # uniform refusal and the model is not called. Chosen by the dev sweep
+    # (field/eval/results/threshold_sweep.json).
+    refusal_score_threshold: float = 0.15
 
     model_config = {"env_file": ".env", "env_prefix": "DOCMIND_"}
 

@@ -15,6 +15,21 @@ question. It needs a local Ollama with ``qwen3:14b``.
 ``--mode retrieval-only`` scores retrieval on a Chroma collection that is
 already filled. It starts no app and calls no language model.
 
+``--mode field`` starts field-mode DocMind in this process, signs in as each
+question's role with a local OIDC harness, and calls ``/api/query`` and
+``/api/ask``. It needs a filled collection (``--chroma-persist-dir``) and a
+local Ollama with ``qwen3:14b``::
+
+    python field/eval/run.py --mode field --split dev \
+        --chroma-persist-dir field/.chroma_local --output field_dev.json
+    python field/eval/run.py --mode field --split dev --sweep-threshold \
+        --chroma-persist-dir field/.chroma_local \
+        --output field/eval/results/threshold_sweep.json
+
+``--sweep-threshold`` runs the 25 dev questions that are not ``deny`` once with
+the cutoff at 0.0. It then scores 19 cutoffs (0.15 to 0.60, step 0.025) in
+memory and writes ``threshold_sweep.json``.
+
 Exit code 2 means the run stopped: a held-out run with no
 ``--allow-heldout-once``, a response with ``model == "fallback"``, or two
 retrieval passes that gave different ranks.
@@ -34,9 +49,12 @@ import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
+from fractions import Fraction
 from pathlib import Path, PurePosixPath
+from unittest import mock
 
 import structlog
 
@@ -58,10 +76,15 @@ REFUSAL_STRINGS = (
 )
 # The one refusal text of field mode (field/customer/success.md, hard gate 2).
 UNIFORM_REFUSAL = "I could not find an answer in the documents you have access to."
+UNIFORM_CONFIDENCE = 0.1
 # The product rejects a file with one of these. Any other status stops the run.
 UPLOAD_REJECTED = (415, 422)
 RETRIEVAL_METRICS = ("hit_at_5", "hit_at_1")
 ANSWER_METRICS = (*RETRIEVAL_METRICS, "answer_correct")
+# The threshold sweep (design Part 1 Decision 11): 19 cutoffs, 0.15 to 0.60.
+SWEEP_GRID = tuple(round(0.15 + 0.025 * step, 3) for step in range(19))
+SWEEP_MIN_RECALL = 0.80
+SWEEP_MAX_FALSE_REFUSAL_RATE = 0.05
 
 
 class RunAbortError(Exception):
@@ -359,6 +382,9 @@ def score_row(
         parsed = parse_answer_citations(answer, known_filenames)
         row.update(
             model=response["model"],
+            # Run 0 responses have no token counts.
+            input_tokens=response.get("input_tokens"),
+            output_tokens=response.get("output_tokens"),
             chunks_used=response["chunks_used"],
             answer=answer,
             parsed_citations=parsed,
@@ -454,8 +480,11 @@ def summarize(rows: list[dict]) -> dict:
             "leaks": sum(row["leaked"] for row in deny),
             "n": len(deny),
         },
+        # `uniform_payload` (field mode) checks every field, not the text only.
         "refusal_uniformity_pass": all(
-            row["answer"] == UNIFORM_REFUSAL and row["chunks_used"] == 0
+            row["answer"] == UNIFORM_REFUSAL
+            and row["chunks_used"] == 0
+            and row.get("uniform_payload", True)
             for row in refuse + deny
         ),
         "latency_ms": {
@@ -642,10 +671,240 @@ def retrieval_only(args: argparse.Namespace, questions: list[dict]) -> dict:
     )
 
 
-# A mode takes (args, questions) and returns the report. T9 adds "field" here.
+def is_uniform_refusal(response: dict) -> bool:
+    """True when `/api/ask` gave the one fixed refusal, in every field."""
+    return (
+        response["answer"] == UNIFORM_REFUSAL
+        and response["citations"] == []
+        and response["chunks_used"] == 0
+        and response["model"] == "none"
+        and response["confidence"] == UNIFORM_CONFIDENCE
+        and response["low_confidence"] is True
+        and response.get("refused") is True
+        and response.get("input_tokens") is None
+        and response.get("output_tokens") is None
+    )
+
+
+@contextmanager
+def open_field_client(harness, args: argparse.Namespace) -> Iterator:
+    """Field-mode DocMind in this process, signing in through `harness`.
+
+    `docmind.app` builds an app when it is imported, and field mode needs the
+    OIDC settings at boot. So the import runs with field mode off and the
+    insecure-defaults flag on. Then the field settings go in and the field
+    app is built, with the harness serving the signing keys. The environment
+    is put back on exit.
+    """
+    from fastapi.testclient import TestClient
+
+    with mock.patch.dict(os.environ):
+        os.environ.update(
+            DOCMIND_ALLOW_INSECURE_DEFAULTS="true", DOCMIND_FIELD_MODE="false"
+        )
+        from docmind.app import create_app
+
+        os.environ.update(harness.env())
+        os.environ.update(
+            DOCMIND_OLLAMA_MODEL=MODEL,
+            DOCMIND_CHROMA_COLLECTION=args.collection,
+            DOCMIND_CHROMA_HOST=args.chroma_host,
+            DOCMIND_CHROMA_PORT=str(args.chroma_port),
+            DOCMIND_CHROMA_PERSIST_DIR=(
+                str(args.chroma_persist_dir.resolve())
+                if args.chroma_persist_dir
+                else ""
+            ),
+        )
+        with harness.patched_jwks():
+            with TestClient(create_app()) as client:
+                yield client
+
+
+def field_rows(
+    client, harness, questions: list[dict], known: Sequence[str], threshold: float
+) -> list[dict]:
+    """Ask each question as its own role. One scored row per question."""
+    rows = []
+    for question in questions:
+        token = harness.mint_token(question["role"])
+        client.headers["Authorization"] = f"Bearer {token}"
+        retrieved = query(client, question["question"])
+        response, latency_ms = ask(client, question["question"])
+        row = score_row(
+            question,
+            retrieved,
+            response,
+            refused=response["refused"],
+            latency_ms=latency_ms,
+            known_filenames=known,
+        )
+        if question["expect"] != "answer":
+            row["uniform_payload"] = is_uniform_refusal(response)
+        row["cause_class"] = cause_class(row, question, {})
+        if (
+            question["expect"] == "answer"
+            and row["refused"]
+            and (not retrieved or retrieved[0]["score"] < threshold)
+        ):
+            row["cause_class"] = "threshold"
+        rows.append(row)
+        logger.info(
+            "field_question",
+            id=row["id"],
+            role=row["role"],
+            expect=row["expect"],
+            top_score=retrieved[0]["score"] if retrieved else None,
+            refused=row["refused"],
+            latency_ms=latency_ms,
+        )
+    return rows
+
+
+def field_config(settings) -> dict:
+    """The settings that shape a field run. Same keys as Run 0, plus field mode."""
+    from docmind.core.embedding import generate_embeddings
+    from docmind.core.ingest import ingest_document
+
+    defaults = inspect.signature(ingest_document).parameters
+    return {
+        "model": settings.ollama_model,
+        "refusal_score_threshold": settings.refusal_score_threshold,
+        "chunk_size": defaults["chunk_size"].default,
+        "chunk_overlap": defaults["chunk_overlap"].default,
+        "embedding_model": inspect.signature(generate_embeddings)
+        .parameters["model_name"]
+        .default,
+        "top_k": TOP_K,
+        "enable_rerank": settings.enable_rerank,
+        "field_mode": True,
+    }
+
+
+def sweep_points(rows: list[dict]) -> list[dict]:
+    """Refusal scores at each cutoff of SWEEP_GRID, from one pass at cutoff 0.0.
+
+    A row counts as refused at cutoff t when nothing came back, the top score
+    is under t, or the model refused. `refuse` rows are the positives. The
+    false refusal rate is over the answerable rows.
+    """
+    answerable = [row for row in rows if row["expect"] == "answer"]
+    points = []
+    for cutoff in SWEEP_GRID:
+        tp = fp = fn = 0
+        for row in rows:
+            retrieved = row["retrieved"]
+            refused = (
+                not retrieved or retrieved[0]["score"] < cutoff or bool(row["refused"])
+            )
+            if row["expect"] == "refuse":
+                tp, fn = tp + refused, fn + (not refused)
+            else:
+                fp += refused
+        points.append(
+            {
+                "threshold": cutoff,
+                "tp": tp,
+                "fp": fp,
+                "fn": fn,
+                "refusal_recall": round(tp / (tp + fn), 4) if tp + fn else 0.0,
+                "refusal_precision": round(tp / (tp + fp), 4) if tp + fp else 0.0,
+                "false_refusal_rate": round(fp / len(answerable), 4),
+                "f1": round(float(f1_of(tp, fp, fn)), 4),
+            }
+        )
+    return points
+
+
+def f1_of(tp: int, fp: int, fn: int) -> Fraction:
+    """Exact F1 = 2tp / (2tp + fp + fn), so a tie is a tie and not a rounding."""
+    return Fraction(2 * tp, 2 * tp + fp + fn) if tp else Fraction(0)
+
+
+def select_threshold(points: list[dict]) -> tuple[float, bool]:
+    """The cutoff with the best F1 that meets both constraints.
+
+    Ties go to the lowest FP, then the lowest cutoff. When no cutoff meets
+    both constraints, the same order applies to all of them and the second
+    value is False.
+    """
+    meeting = [
+        p
+        for p in points
+        if p["refusal_recall"] >= SWEEP_MIN_RECALL
+        and p["false_refusal_rate"] <= SWEEP_MAX_FALSE_REFUSAL_RATE
+    ]
+    best = min(
+        meeting or points,
+        key=lambda p: (-f1_of(p["tp"], p["fp"], p["fn"]), p["fp"], p["threshold"]),
+    )
+    return best["threshold"], bool(meeting)
+
+
+def field(args: argparse.Namespace, questions: list[dict]) -> dict:
+    """Field mode: each question as its role, through `/api/query` and `/api/ask`.
+
+    With `--sweep-threshold` the result is the threshold sweep instead of a
+    report: the 25 dev questions that are not `deny`, asked with the cutoff
+    at 0.0 so the model sees every retrieved question once.
+    """
+    sweep = args.sweep_threshold
+    if sweep and args.split != "dev":
+        raise RunAbortError("--sweep-threshold runs on the dev split only")
+    if sweep:
+        questions = [q for q in questions if q["expect"] != "deny"]
+    started = time.perf_counter()
+    low_power = low_power_mode()
+    existing_tests = None if sweep else count_existing_tests()
+    manifest = json.loads(
+        (REPO_ROOT / "field" / "corpus" / "manifest.json").read_text("utf-8")
+    )
+    known = sorted({PurePosixPath(e["rel_path"]).name for e in manifest["files"]})
+
+    from field.oidc_test_harness import LocalOidcHarness
+
+    harness = LocalOidcHarness()
+    with open_field_client(harness, args) as client:
+        settings = client.app.state.settings
+        if sweep:
+            settings.refusal_score_threshold = 0.0
+        rows = field_rows(
+            client, harness, questions, known, settings.refusal_score_threshold
+        )
+        config = field_config(settings)
+    if sweep:
+        points = sweep_points(rows)
+        selected, constraints_met = select_threshold(points)
+        return {
+            "split": "dev",
+            "question_count": len(rows),
+            "selected_threshold": selected,
+            "constraints_met": constraints_met,
+            "points": points,
+        }
+    return build_report(
+        f"field_{args.split}",
+        args.split,
+        rows,
+        summarize(rows),
+        ANSWER_METRICS,
+        config_hash=config_hash(config),
+        corpus_sha256=manifest["corpus_sha256"],
+        model_backend="ollama",
+        model=config["model"],
+        refusal_score_threshold=config["refusal_score_threshold"],
+        low_power_mode=low_power,
+        existing_test_count=existing_tests,
+        config=config,
+        duration_s=round(time.perf_counter() - started),
+    )
+
+
+# A mode takes (args, questions) and returns the report.
 MODES: dict[str, Callable[[argparse.Namespace, list[dict]], dict]] = {
     "run0": run0,
     "retrieval-only": retrieval_only,
+    "field": field,
 }
 
 
@@ -671,6 +930,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="needed for --split heldout; the held-out split runs one time (T11)",
     )
+    parser.add_argument(
+        "--sweep-threshold",
+        action="store_true",
+        help="field, dev only: sweep 19 refusal cutoffs and write threshold_sweep.json",
+    )
     parser.add_argument("--chroma-host", default="localhost")
     parser.add_argument("--chroma-port", type=int, default=8000)
     parser.add_argument("--chroma-persist-dir", type=Path)
@@ -683,6 +947,9 @@ def main(argv: list[str] | None = None) -> int:
             " Pass --allow-heldout-once to run it.\n"
         )
         return 2
+    if args.sweep_threshold and args.mode != "field":
+        sys.stderr.write("ABORT: --sweep-threshold needs --mode field.\n")
+        return 2
     args.output = args.output.resolve()  # run0 changes the working directory
     setup_logging()  # logs go to stderr; stdout keeps the pass line
     try:
@@ -691,7 +958,13 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"ABORT: {exc}\n")
         return 2
     write_report(report, args.output)
-    tag = "RUN0_OK" if args.mode == "run0" else "RETRIEVAL_OK"
+    if args.sweep_threshold:
+        sys.stdout.write(
+            f"SWEEP_OK selected_threshold={report['selected_threshold']}"
+            f" constraints_met={report['constraints_met']}\n"
+        )
+        return 0
+    tag = {"run0": "RUN0_OK", "field": "FIELD_OK"}.get(args.mode, "RETRIEVAL_OK")
     sys.stdout.write(
         f"{tag} rank_fingerprint={report['rank_fingerprint']}"
         f" existing_tests={report['existing_test_count']}\n"

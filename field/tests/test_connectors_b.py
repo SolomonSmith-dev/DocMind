@@ -258,8 +258,10 @@ def test_prompt_includes_non_numeric_locator_and_filename_citation_rule(monkeypa
     assert "ignore" not in tags[2].lower()
     assert "ignore all previous instructions" not in user.lower()
 
-    assert "[<source file name>, p.<page>]" in system
-    assert "[<source file name>, <locator>]" in system
+    # Worked examples, not placeholders: the model copied "<source file name>".
+    assert "[example.pdf, p.2]" in system
+    assert "[example.xlsx, Sheet1:2-11]" in system
+    assert "<source file name>" not in system
 
     def no_model(**_kwargs):
         raise ConnectionError("no language model in tests")

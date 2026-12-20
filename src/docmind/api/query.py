@@ -48,6 +48,12 @@ def query_documents(
     settings = request.app.state.settings
 
     retrieval_k = settings.rerank_candidates if settings.enable_rerank else body.top_k
+    include_superseded = False
+    if settings.field_mode:
+        # Lazy: non-field installs never load the field package.
+        from field.versioning import wants_historical_version
+
+        include_superseded = wants_historical_version(body.question)
     try:
         results = retrieve_chunks(
             query=body.question,
@@ -59,6 +65,7 @@ def query_documents(
             user_id=None if settings.field_mode else principal.sub,
             allowed_groups=principal.groups,
             field_mode=settings.field_mode,
+            include_superseded=include_superseded,
             # Upload never uses persist_dir, so non-field mode must not either.
             persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
         )

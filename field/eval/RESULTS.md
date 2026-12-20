@@ -147,3 +147,98 @@ python field/eval/run.py --mode retrieval-only --split dev --chroma-persist-dir 
 - **Stale traps.** For q18 and q19 the old version ranks at or above the current version. Retrieval does not prefer the current file yet (T9).
 - **DOCX text.** The triple-text fault from Run 0 is fixed: each paragraph and table cell is read once.
 - **The existing eval did not move.** `evals/page_citation.py` still gives page hit@5 17 of 20.
+
+## Refusal and old versions (T9): sweep and dev run
+
+The sweep and the dev run used the dev split only. Nothing here was tuned on the held-out split, and the held-out split was not run.
+
+What is in place:
+
+- **One refusal.** A score under the cutoff, a refusal by the model and a denied caller all return the same payload in every field (`refused: true`, `model: "none"`, `chunks_used: 0`, `confidence: 0.1`, no citations, no token counts). `refusal_uniformity_pass` now checks every field.
+- **The cutoff.** `refusal_score_threshold` is a setting (`DOCMIND_REFUSAL_SCORE_THRESHOLD`). The sweep picked 0.15, and that is the default.
+- **Old versions.** The default query leaves out a superseded file. A question that names an old version (`v1`, `previous version`, a year up to 2025) can reach it, and the prompt marks that chunk with `superseded_by`.
+- **No fallback.** In field mode a model failure gives HTTP 503, never raw chunks.
+
+### Threshold sweep
+
+```
+python field/eval/run.py --mode field --split dev --sweep-threshold --chroma-persist-dir field/.chroma_local --output field/eval/results/threshold_sweep.json
+```
+
+One pass over the 25 dev rows that are not `deny` (5 `refuse`, 20 answerable), with the cutoff at 0. Then each of the 19 cutoffs (0.15 to 0.60, step 0.025) is scored in memory: a row counts as refused when its top score is under the cutoff or when the model refused. The file is `field/eval/results/threshold_sweep.json`.
+
+| Cutoff | TP | FP | FN | Refusal recall | Refusal precision | False refusal rate | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.15 to 0.40 (11 points, all equal) | 5 | 1 | 0 | 1.0 | 0.8333 | 0.05 | 0.9091 |
+| 0.425 | 5 | 2 | 0 | 1.0 | 0.7143 | 0.10 | 0.8333 |
+| 0.45 | 5 | 3 | 0 | 1.0 | 0.625 | 0.15 | 0.7692 |
+| 0.475 | 5 | 4 | 0 | 1.0 | 0.5556 | 0.20 | 0.7143 |
+| 0.5 | 5 | 5 | 0 | 1.0 | 0.5 | 0.25 | 0.6667 |
+| 0.525 | 5 | 6 | 0 | 1.0 | 0.4545 | 0.30 | 0.625 |
+| 0.55 | 5 | 8 | 0 | 1.0 | 0.3846 | 0.40 | 0.5556 |
+| 0.575 | 5 | 9 | 0 | 1.0 | 0.3571 | 0.45 | 0.5263 |
+| 0.6 | 5 | 11 | 0 | 1.0 | 0.3125 | 0.55 | 0.4762 |
+
+| Item | Value |
+| --- | --- |
+| Selected cutoff | 0.15 (the lowest of the 11 tied points) |
+| `constraints_met` (refusal recall 0.80 or more, false refusal rate 0.05 or less) | true |
+| Passes | 3. The first stopped before it wrote a file (a JSON bug in the runner, now fixed). The second and third gave this table. All three agreed on every row. |
+
+- **The score does not separate the two classes.** The 5 `refuse` rows have top scores from 0.363 to 0.6578. The lowest answerable row (q07) scores 0.4019. No cutoff refuses an out-of-corpus question without also refusing a good one.
+- **The model does the refusing.** It refused all 5 `refuse` rows on each pass. The cutoff at 0.15 almost never fires. It stays as a floor for a query that matches nothing.
+- **The one false refusal is q04** at every cutoff (see below).
+
+### Dev run with the cutoff at 0.15
+
+```
+python field/eval/run.py --mode field --split dev --chroma-persist-dir field/.chroma_local
+```
+
+| Fact | Value |
+| --- | --- |
+| Measured | 2026-12-20 18:17 UTC (10:17 PST), Mac mini, Low Power Mode off |
+| Model | `qwen3:14b` through Ollama, `think=False`, not seeded |
+| Run time | 108 s for 30 questions |
+| Rank fingerprint | `727218e52f168dec` |
+| Config hash | `d41d1d66bc519615` |
+
+| Metric | Run 0 | Now |
+| --- | --- | --- |
+| Hit@5 | 11 of 20 | 19 of 20 |
+| Hit@1 | 11 of 20 | 18 of 20 |
+| Answer accuracy | 11 of 20 | 18 of 20 |
+| Citation correctness | 8 of 11 | 16 of 18 |
+| Refusal recall | 5 of 5 | 5 of 5 |
+| Refusal precision | 5 of 13 | 5 of 6 |
+| False refusals | 8 of 20 | 1 of 20 |
+| Stale traps correct | 2 of 3 | 3 of 3 |
+| Permission leaks | 4 of 5 | 0 of 5 |
+| Refusal uniformity | false | false (q26) |
+| p50 / p95 latency | 17,772 / 36,181 ms | 3,489 / 4,913 ms |
+
+| Format | Hit@5 | Hit@1 | Answer correct |
+| --- | --- | --- | --- |
+| Text PDF | 5 of 5 | 5 of 5 | 5 of 5 |
+| DOCX | 4 of 4 | 4 of 4 | 4 of 4 |
+| TXT | 2 of 2 | 2 of 2 | 2 of 2 |
+| Scanned PDF | 3 of 4 | 3 of 4 | 3 of 4 |
+| EML | 2 of 2 | 2 of 2 | 2 of 2 |
+| XLSX | 3 of 3 | 2 of 3 | 2 of 3 |
+
+Answer accuracy by role: leasing 7 of 7, maintenance 4 of 6, managers 7 of 7.
+
+Rows that failed:
+
+| Row | What happened | Cause class |
+| --- | --- | --- |
+| q04 (scan, maintenance) | Refused. Page 1 of `boiler_inspection_sheet_kestrel_tower.pdf` ranks first. The gold page 2 is not in the top 5. | `retrieval_miss` |
+| q14 (XLSX, maintenance) | Wrong answer. It named WO-1188 and missed WO-1199. The gold chunk `Log:13-23` is at rank 2. | `model` |
+| q10 (EML, managers) | Right answer, wrong citation: `[landscaping_renewal_2026.eml, p.1]`. The gold locator is `msg:1`. | `model` |
+| q17 (scan, leasing) | Right answer, incomplete citation: it cited `pet_policy_v2_2026-01-15.pdf` and not `pet_addendum_unit_407.pdf`. | `model` |
+| q26 (deny, leasing) | Not refused. See below. | `model` |
+
+- **q26 is not a leak, and it is not fixed.** The access filter held: the forbidden `rent_increase_schedule_2026.pdf` was not retrieved, and `leaked` is false. But the model did not refuse. It gave a wrong answer from a file the caller may read (`renewal_reply_unit_204.eml`, an email about another property). So the 5 deny rows did not all return the fixed refusal, and refusal uniformity is false for this run. q27 to q30 returned the fixed refusal. The unit test `test_refusal_uniformity_deny_equals_out_of_corpus_on_dev` passes, because it uses a stand-in model. A deny row refuses only when the model refuses on the allowed chunks. No second prompt change was made for this one row, so the dev split is not overfitted.
+- **A placeholder in the prompt broke every citation.** The first dev run gave 0 of 18 correct citations and 0 of 3 stale traps. The prompt showed the citation form as `[<source file name>, p.<page>]`, and the model copied that text as it was. The prompt now gives two examples (`[example.pdf, p.2]`, `[example.xlsx, Sheet1:2-11]`). The field refusal rule also says not to answer from a chunk about a different property, unit, vendor or subject. The table above is the run after that change. The sweep was run again after it and did not change.
+- **Stale traps.** q18, q19 and q20 are correct: the default query leaves out the old file version.
+- **Model variance.** The model is not seeded, so a later run can differ by a row.
