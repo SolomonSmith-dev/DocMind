@@ -7,7 +7,11 @@ from slowapi.util import get_remote_address
 from docmind.core.auth import Principal, get_current_principal
 from docmind.core.chat import LLMUnavailableError, generate_answer
 from docmind.core.rerank import rerank
-from docmind.core.retrieval import ChromaUnavailableError, retrieve_chunks
+from docmind.core.retrieval import (
+    ChromaUnavailableError,
+    get_collection_metadata,
+    retrieve_chunks,
+)
 from docmind.core.session import session_store
 
 router = APIRouter()
@@ -69,6 +73,8 @@ def ask_question(
     If Ollama is unavailable, returns retrieved chunks directly
     instead of failing (graceful degradation). Field mode never does that:
     it gives HTTP 503. Its refusals all have one fixed shape (`refused`).
+    The Anthropic backend also gives HTTP 503 when the corpus is not proven
+    synthetic, in both modes.
 
     A sync def: FastAPI runs the blocking embedding, Chroma and LLM calls in
     its threadpool, so they never stall the event loop.
@@ -95,7 +101,25 @@ def ask_question(
 
         include_superseded = wants_historical_version(body.question)
 
+    # The Anthropic backend proves the corpus is synthetic on every call, so it
+    # reads the collection metadata. Empty for Ollama: no field package then.
+    anthropic_backend = settings.model_backend == "anthropic"
+    collection_metadata = None
+    guard_errors: tuple[type[Exception], ...] = ()
+    if anthropic_backend:
+        from field.model_guard import SyntheticCorpusGuardError
+
+        guard_errors = (SyntheticCorpusGuardError,)
+
     try:
+        if anthropic_backend:
+            collection_metadata = get_collection_metadata(
+                name=settings.chroma_collection,
+                host=settings.chroma_host,
+                port=settings.chroma_port,
+                field_mode=settings.field_mode,
+                persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
+            )
         chunks = retrieve_chunks(
             query=body.question,
             collection_name=settings.chroma_collection,
@@ -134,8 +158,15 @@ def ask_question(
             prior_turns=prior_turns if prior_turns else None,
             field_mode=settings.field_mode,
             refusal_score_threshold=settings.refusal_score_threshold,
+            model_backend=settings.model_backend,
+            anthropic_model=settings.anthropic_model,
+            anthropic_api_key=settings.anthropic_api_key,
+            manifest_path=settings.corpus_manifest_path,
+            collection_metadata=collection_metadata,
         )
-    except LLMUnavailableError as exc:
+    except (LLMUnavailableError, *guard_errors) as exc:
+        # A failed synthetic-corpus guard is logged. The client sees no cause.
+        logger.warning("ask_model_unavailable", error=str(exc))
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Language model unavailable"
         ) from exc
@@ -153,6 +184,8 @@ def ask_question(
         low_confidence=result.low_confidence,
     )
 
+    # A MagicMock result (tests/test_session.py) has no real `refused`.
+    refused = result.refused if isinstance(result.refused, bool) else False
     return AskResponse(
         answer=result.answer,
         citations=[
@@ -169,8 +202,8 @@ def ask_question(
         confidence=result.confidence,
         low_confidence=result.low_confidence,
         session_id=session.id,
-        # A MagicMock result (tests/test_session.py) has no real `refused`.
-        refused=result.refused if isinstance(result.refused, bool) else False,
-        input_tokens=_count_or_none(result.input_tokens),
-        output_tokens=_count_or_none(result.output_tokens),
+        refused=refused,
+        # A refusal never carries token counts.
+        input_tokens=None if refused else _count_or_none(result.input_tokens),
+        output_tokens=None if refused else _count_or_none(result.output_tokens),
     )

@@ -3,6 +3,7 @@
 No test calls a language model or the network.
 """
 
+import argparse
 import copy
 import hashlib
 import json
@@ -225,6 +226,70 @@ def test_run0_refusal_detection_matches_unmodified_chat_strings():
     assert refused("  I could not find any hours for a fitness center.")
     assert refused("The dog fee is $45.", chunks_used=0)
     assert not refused("The dog fee is $45 (page 2).")
+
+
+def test_anthropic_backend_needs_both_prices_and_reports_cost(
+    tmp_path, monkeypatch, capsys, field_chroma_collection
+):
+    from docmind.core.session import session_store
+    from field.tests._ingest_fixtures import FIELD_COLLECTION
+    from field.tests.test_model_guard import _fake_anthropic
+    from field.tests.test_refusal_and_versions import _no_ollama
+
+    # A missing price stops the run before the mode starts: no model call.
+    calls = []
+    output = tmp_path / "anthropic.json"
+    argv = ["--split", "dev", "--output", str(output), "--backend", "anthropic"]
+    one_price = ["--input-price-per-mtok", "2"]
+    both = [*one_price, "--output-price-per-mtok", "10"]
+    with monkeypatch.context() as stubbed:
+        stubbed.setitem(run.MODES, "field", _stub_mode(calls))
+        stubbed.setitem(run.MODES, "run0", _stub_mode(calls))
+        assert run.main([*argv, "--mode", "field"]) == 2
+        assert "--output-price-per-mtok" in capsys.readouterr().err
+        assert run.main([*argv, "--mode", "field", *one_price]) == 2
+        assert run.main([*argv, "--mode", "run0", *both]) == 2
+        assert calls == [] and not output.exists()
+        assert run.main([*argv, "--mode", "field", *both]) == 0
+        assert len(calls) == 1
+
+    # A field run on the Anthropic backend with a fake module. The boot guard
+    # passes on the ingested collection, so the backend was set before boot.
+    _no_ollama(monkeypatch)
+    clients, asked = _fake_anthropic(monkeypatch)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(run, "count_existing_tests", lambda: 127)
+    monkeypatch.setattr(run, "low_power_mode", lambda: False)
+    args = argparse.Namespace(
+        split="dev",
+        sweep_threshold=False,
+        collection=FIELD_COLLECTION,
+        chroma_host="localhost",
+        chroma_port=0,
+        chroma_persist_dir=None,
+        backend="anthropic",
+        input_price_per_mtok=2.0,
+        output_price_per_mtok=10.0,
+    )
+    try:
+        report = run.field(args, run.load_questions("dev")[:6])
+    finally:
+        session_store._sessions = {}
+    rows = report["questions"]
+    assert len(rows) == 6 and len(asked) >= 1
+    assert clients == [{"api_key": "test-key"}] * len(asked)
+    assert (report["model_backend"], report["model"]) == (
+        "anthropic",
+        "claude-haiku-5-5",
+    )
+    assert report["pricing"] == {"input_usd_per_mtok": 2.0, "output_usd_per_mtok": 10.0}
+    # The fake uses 120 input and 30 output tokens for each call.
+    assert sum(row["input_tokens"] or 0 for row in rows) == 120 * len(asked)
+    assert report["summary"]["cost_usd_per_question"] == round(
+        len(asked) * (120 * 2.0 + 30 * 10.0) / 1e6 / 6, 6
+    )
+    # A local model costs nothing, whatever the token counts.
+    assert run.summarize(rows)["cost_usd_per_question"] == 0.0
 
 
 def test_runner_blocks_heldout_without_explicit_flag(tmp_path, monkeypatch, capsys):

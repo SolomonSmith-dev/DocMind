@@ -80,3 +80,28 @@ Dependabot pull request 31 raised `@vitejs/plugin-react` to 6.2.1 on `main`. Tha
 Dependabot will offer the 6.x bump again. Close it until vite moves to 8.
 
 Blocked until done: nothing.
+
+## 5. Run the Anthropic row of the model table, only if you want it (T10, 10 min, costs money)
+
+The model table in `field/eval/RESULTS.md` has one row that says "not run: no spend approved". No agent ran it, because it is a paid call. The run sends the 30 dev questions, with chunks of the synthetic corpus, to the Anthropic API as `claude-haiku-5-5`. The held-out split is not part of it.
+
+The final config is the local `qwen3:14b` whether you run this or not.
+
+Do these from the repo root:
+
+1. Install the extra: `.venv/bin/pip install -e ".[anthropic]"`
+2. Add one line to `.env`: `ANTHROPIC_API_KEY=` and your key. `.env` is git-ignored. Do not commit the key.
+3. Open the live pricing page: `https://platform.claude.com/docs/en/about-claude/pricing`. Read the input price and the output price of `claude-haiku-5-5`, in USD per million tokens. No price is in the code, so the run uses the two numbers you pass.
+4. Run this with the two prices in place of `<IN>` and `<OUT>`:
+
+```
+env HF_HUB_OFFLINE=1 .venv/bin/python field/eval/run.py --mode field --split dev --backend anthropic --input-price-per-mtok <IN> --output-price-per-mtok <OUT> --chroma-persist-dir field/.chroma_local --output field/eval/results/dev_anthropic.json
+```
+
+5. Tell the build lead. The lead fills the `claude-haiku-5-5` row in `RESULTS.md` from `dev_anthropic.json`, with the page URL and the date you read the prices.
+
+The run stops before any call when a price is missing (exit code 2). It also stops at boot when the stored collection was not built from the synthetic corpus.
+
+One limit of the cost number: a refusal carries no token counts, so a call that ended in a refusal is not in the cost for each question.
+
+Blocked until done: only the `claude-haiku-5-5` row of the model table. The build goes on without it.

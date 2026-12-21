@@ -3,7 +3,7 @@
 This is the brain of DocMind. The flow:
 1. Retrieve relevant chunks from ChromaDB
 2. Build a prompt with the chunks wrapped in delimiters
-3. Send to Ollama (local LLM)
+3. Send to the language model (local Ollama, or Anthropic for a synthetic corpus)
 4. Return the answer with page citations and a confidence score
 
 PROMPT INJECTION DEFENSE:
@@ -45,6 +45,7 @@ Result is clamped to [0, 1].
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import ollama as ollama_lib
 import structlog
@@ -376,9 +377,20 @@ class AnswerResult:
     low_confidence: bool = False
     # Field mode: True for a threshold refusal, a model refusal and a denial.
     refused: bool = False
-    # Field mode: token counts of the model call. None on a refusal.
+    # Token counts of the model call: Ollama in field mode, Anthropic always.
+    # None on a refusal.
     input_tokens: int | None = None
     output_tokens: int | None = None
+
+
+def _token_count(response: object, key: str) -> int | None:
+    """A token count from an Ollama response, or None when it has no count."""
+    value = (
+        response.get(key)
+        if isinstance(response, dict)
+        else getattr(response, key, None)
+    )
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def generate_answer(
@@ -391,10 +403,15 @@ def generate_answer(
     prior_turns: list | None = None,
     field_mode: bool = False,
     refusal_score_threshold: float | None = None,
+    model_backend: str = "ollama",
+    anthropic_model: str | None = None,
+    anthropic_api_key: str = "",
+    manifest_path: str | None = None,
+    collection_metadata: dict | None = None,
 ) -> AnswerResult:
-    """Generate a cited answer using retrieved context + Ollama.
+    """Generate a cited answer using retrieved context + the language model.
 
-    If Ollama is unreachable, falls back to returning the raw chunks
+    If the model is unreachable, falls back to returning the raw chunks
     instead of a 500 error. The user still gets useful information.
 
     Confidence is always computed and attached to the result, including
@@ -406,7 +423,29 @@ def generate_answer(
     The model runs with thinking off and any `<think>` block is removed. A
     model refusal gives the same result as a threshold refusal. A model
     failure raises LLMUnavailableError, never the raw-chunk fallback.
+
+    `model_backend="anthropic"` sends the prompt to the Anthropic API with
+    `anthropic_model` and `anthropic_api_key` (`model` and `ollama_base_url`
+    are not used). The synthetic-corpus guard runs first, on `manifest_path`
+    and `collection_metadata`. A guard failure raises
+    SyntheticCorpusGuardError in both modes: it never becomes a refusal, an
+    LLMUnavailableError or the raw-chunk fallback.
     """
+    # Empty for Ollama, so that backend never loads the field package.
+    guard_errors: tuple[type[Exception], ...] = ()
+    if model_backend == "anthropic":
+        from field.model_guard import (
+            SyntheticCorpusGuardError,
+            assert_synthetic_corpus_allowed,
+        )
+
+        guard_errors = (SyntheticCorpusGuardError,)
+        model = anthropic_model or Settings().anthropic_model
+        guard_path = Path(manifest_path or Settings().corpus_manifest_path)
+        assert_synthetic_corpus_allowed(guard_path, collection_metadata)
+    elif model_backend != "ollama":
+        raise ValueError(f"unknown model backend: {model_backend!r}")
+
     if field_mode:
         threshold = (
             Settings().refusal_score_threshold
@@ -447,17 +486,36 @@ def generate_answer(
     ]
 
     try:
-        client = ollama_lib.Client(host=ollama_base_url)
-        response = client.chat(
-            model=model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            # qwen3 thinks by default. Thinking off keeps latency and output stable.
-            **({"think": False} if field_mode else {}),
-        )
-        raw_answer = response["message"]["content"]
+        if model_backend == "anthropic":
+            # Lazy: `anthropic` is an optional extra.
+            from field.llm_anthropic import generate_anthropic_answer
+
+            raw_answer, input_tokens, output_tokens = generate_anthropic_answer(
+                system_prompt,
+                user_prompt,
+                model,
+                anthropic_api_key,
+                guard_path,
+                collection_metadata,
+            )
+        else:
+            client = ollama_lib.Client(host=ollama_base_url)
+            response = client.chat(
+                model=model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                # qwen3 thinks by default. Thinking off keeps latency and
+                # output stable.
+                **({"think": False} if field_mode else {}),
+            )
+            raw_answer = response["message"]["content"]
+            # Ollama counts are a field-mode feature. None when absent.
+            input_tokens = output_tokens = None
+            if field_mode:
+                input_tokens = _token_count(response, "prompt_eval_count")
+                output_tokens = _token_count(response, "eval_count")
         if field_mode:
             raw_answer = _strip_think(raw_answer)
 
@@ -491,11 +549,13 @@ def generate_answer(
             chunks_used=len(chunks),
             confidence=confidence,
             low_confidence=confidence < low_confidence_threshold,
-            # .get: a MagicMock or older client has no counts. None then.
-            input_tokens=response.get("prompt_eval_count") if field_mode else None,
-            output_tokens=response.get("eval_count") if field_mode else None,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
         )
 
+    except guard_errors:
+        # SyntheticCorpusGuardError: never a fallback with the raw chunks.
+        raise
     except Exception as e:
         if field_mode:
             logger.warning("llm_unavailable_field_mode", error=str(e), model=model)

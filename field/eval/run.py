@@ -30,9 +30,21 @@ local Ollama with ``qwen3:14b``::
 the cutoff at 0.0. It then scores 19 cutoffs (0.15 to 0.60, step 0.025) in
 memory and writes ``threshold_sweep.json``.
 
+``--backend anthropic`` (field mode only) sends the questions to the Anthropic
+API in place of Ollama. It is a paid call, and it works only on the synthetic
+corpus (``field/model_guard.py``). It needs the ``anthropic`` extra,
+``ANTHROPIC_API_KEY`` and both prices in USD per million tokens, read from
+the live pricing page on the day of the run::
+
+    python field/eval/run.py --mode field --split dev --backend anthropic \
+        --input-price-per-mtok <IN> --output-price-per-mtok <OUT> \
+        --chroma-persist-dir field/.chroma_local \
+        --output field/eval/results/dev_anthropic.json
+
 Exit code 2 means the run stopped: a held-out run with no
-``--allow-heldout-once``, a response with ``model == "fallback"``, or two
-retrieval passes that gave different ranks.
+``--allow-heldout-once``, ``--backend anthropic`` with a price missing, a
+response with ``model == "fallback"``, or two retrieval passes that gave
+different ranks.
 """
 
 import argparse
@@ -66,6 +78,7 @@ from field.eval.validate import DEFAULT_QUESTIONS, VERSION_RE, contains
 logger = structlog.get_logger()
 
 MODEL = "qwen3:14b"
+ANTHROPIC_MODEL = "claude-haiku-5-5"
 TOP_K = 5
 FETCH_K = 20  # the largest top_k of /api/query; see _ranked
 RUN0_USER = "demo"
@@ -449,8 +462,19 @@ def retrieval_summary(rows: list[dict]) -> dict:
     }
 
 
-def summarize(rows: list[dict]) -> dict:
-    """The `summary` block of one split (design Part 1 Section 6)."""
+def summarize(rows: list[dict], prices: tuple[float, float] | None = None) -> dict:
+    """The `summary` block of one split (design Part 1 Section 6).
+
+    `prices` is (input, output) in USD per million tokens. With no prices
+    (a local model) the cost is 0.0.
+    """
+    cost = 0.0
+    if prices:
+        # A refusal carries no token counts (rows hold None), so a paid call
+        # that ended in a refusal is not in the cost.
+        input_tokens = sum(row["input_tokens"] or 0 for row in rows)
+        output_tokens = sum(row["output_tokens"] or 0 for row in rows)
+        cost = (input_tokens * prices[0] + output_tokens * prices[1]) / 1e6 / len(rows)
     answerable = [row for row in rows if row["expect"] == "answer"]
     refuse = [row for row in rows if row["expect"] == "refuse"]
     deny = [row for row in rows if row["expect"] == "deny"]
@@ -491,7 +515,7 @@ def summarize(rows: list[dict]) -> dict:
             "p50": round(statistics.median(latencies)),
             "p95": latencies[math.ceil(0.95 * len(latencies)) - 1],
         },
-        "cost_usd_per_question": 0.0,
+        "cost_usd_per_question": round(cost, 6),
     }
 
 
@@ -695,17 +719,28 @@ def open_field_client(harness, args: argparse.Namespace) -> Iterator:
     insecure-defaults flag on. Then the field settings go in and the field
     app is built, with the harness serving the signing keys. The environment
     is put back on exit.
+
+    The backend goes in with the field settings too. So the boot guard of the
+    Anthropic backend reads the collection that the run uses, not the empty
+    in-memory store of the import-time app.
     """
     from fastapi.testclient import TestClient
 
     with mock.patch.dict(os.environ):
         os.environ.update(
-            DOCMIND_ALLOW_INSECURE_DEFAULTS="true", DOCMIND_FIELD_MODE="false"
+            DOCMIND_ALLOW_INSECURE_DEFAULTS="true",
+            DOCMIND_FIELD_MODE="false",
+            DOCMIND_MODEL_BACKEND="ollama",
         )
         from docmind.app import create_app
 
         os.environ.update(harness.env())
         os.environ.update(
+            DOCMIND_MODEL_BACKEND=args.backend,
+            DOCMIND_ANTHROPIC_MODEL=ANTHROPIC_MODEL,
+            DOCMIND_CORPUS_MANIFEST_PATH=str(
+                REPO_ROOT / "field" / "corpus" / "manifest.json"
+            ),
             DOCMIND_OLLAMA_MODEL=MODEL,
             DOCMIND_CHROMA_COLLECTION=args.collection,
             DOCMIND_CHROMA_HOST=args.chroma_host,
@@ -768,7 +803,11 @@ def field_config(settings) -> dict:
 
     defaults = inspect.signature(ingest_document).parameters
     return {
-        "model": settings.ollama_model,
+        "model": (
+            settings.anthropic_model
+            if settings.model_backend == "anthropic"
+            else settings.ollama_model
+        ),
         "refusal_score_threshold": settings.refusal_score_threshold,
         "chunk_size": defaults["chunk_size"].default,
         "chunk_overlap": defaults["chunk_overlap"].default,
@@ -882,21 +921,26 @@ def field(args: argparse.Namespace, questions: list[dict]) -> dict:
             "constraints_met": constraints_met,
             "points": points,
         }
+    prices = None
+    if args.backend == "anthropic":
+        prices = (args.input_price_per_mtok, args.output_price_per_mtok)
     return build_report(
         f"field_{args.split}",
         args.split,
         rows,
-        summarize(rows),
+        summarize(rows, prices),
         ANSWER_METRICS,
         config_hash=config_hash(config),
         corpus_sha256=manifest["corpus_sha256"],
-        model_backend="ollama",
+        model_backend=args.backend,
         model=config["model"],
         refusal_score_threshold=config["refusal_score_threshold"],
         low_power_mode=low_power,
         existing_test_count=existing_tests,
         config=config,
         duration_s=round(time.perf_counter() - started),
+        pricing=prices
+        and {"input_usd_per_mtok": prices[0], "output_usd_per_mtok": prices[1]},
     )
 
 
@@ -935,6 +979,22 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="field, dev only: sweep 19 refusal cutoffs and write threshold_sweep.json",
     )
+    parser.add_argument(
+        "--backend",
+        choices=("ollama", "anthropic"),
+        default="ollama",
+        help="field: the model backend; anthropic is a paid API call",
+    )
+    parser.add_argument(
+        "--input-price-per-mtok",
+        type=float,
+        help="anthropic: USD per million input tokens, from the live pricing page",
+    )
+    parser.add_argument(
+        "--output-price-per-mtok",
+        type=float,
+        help="anthropic: USD per million output tokens, from the live pricing page",
+    )
     parser.add_argument("--chroma-host", default="localhost")
     parser.add_argument("--chroma-port", type=int, default=8000)
     parser.add_argument("--chroma-persist-dir", type=Path)
@@ -950,6 +1010,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.sweep_threshold and args.mode != "field":
         sys.stderr.write("ABORT: --sweep-threshold needs --mode field.\n")
         return 2
+    if args.backend == "anthropic":
+        if args.mode != "field":
+            sys.stderr.write("ABORT: --backend anthropic needs --mode field.\n")
+            return 2
+        if args.input_price_per_mtok is None or args.output_price_per_mtok is None:
+            sys.stderr.write(
+                "ABORT: --backend anthropic needs --input-price-per-mtok and"
+                " --output-price-per-mtok (USD per million tokens). Read both"
+                " on the live Anthropic pricing page. No model was called.\n"
+            )
+            return 2
     args.output = args.output.resolve()  # run0 changes the working directory
     setup_logging()  # logs go to stderr; stdout keeps the pass line
     try:

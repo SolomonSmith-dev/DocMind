@@ -242,3 +242,79 @@ Rows that failed:
 - **A placeholder in the prompt broke every citation.** The first dev run gave 0 of 18 correct citations and 0 of 3 stale traps. The prompt showed the citation form as `[<source file name>, p.<page>]`, and the model copied that text as it was. The prompt now gives two examples (`[example.pdf, p.2]`, `[example.xlsx, Sheet1:2-11]`). The field refusal rule also says not to answer from a chunk about a different property, unit, vendor or subject. The table above is the run after that change. The sweep was run again after it and did not change.
 - **Stale traps.** q18, q19 and q20 are correct: the default query leaves out the old file version.
 - **Model variance.** The model is not seeded, so a later run can differ by a row.
+
+## Model backend and tradeoff table (T10): dev split
+
+This section uses the dev split only. The held-out split was not run. No prompt, threshold or source file was changed to fix a dev row.
+
+What is in place:
+
+- **Two backends.** `DOCMIND_MODEL_BACKEND` is `ollama` (the default) or `anthropic`. The Anthropic model is `claude-haiku-5-5` (`DOCMIND_ANTHROPIC_MODEL`). The key comes from `ANTHROPIC_API_KEY`, in the shell or in `.env`.
+- **The guard (constraint C1).** The Anthropic backend sends text only when `manifest.json` says `synthetic: true` and the collection holds the SHA-256 of that manifest. The app checks this at boot and again on every question. A failure stops the boot, or gives HTTP 503 on a question. It never gives a refusal or the raw chunks. The guard holds with field mode on or off, and `DOCMIND_ALLOW_INSECURE_DEFAULTS` does not turn it off.
+- **Cost.** `run.py --backend anthropic` needs both prices as flags (`--input-price-per-mtok`, `--output-price-per-mtok`). With one missing it stops with exit code 2 before any model call. No token price is in the code.
+- **The local store passes the guard.** `field/.chroma_local` (collection `docmind`, 257 chunks) has `synthetic: true` and the hash of the committed `field/corpus/manifest.json` (`1def875e...`). Checked on 2026-12-20 with no model call.
+
+### Final dev run on `qwen3:14b`
+
+This is a new run on the T10 code. It is not a copy of the T9 run above. It gave the same counts and the same failing rows. Only the latency differs.
+
+```
+python field/eval/run.py --mode field --split dev --backend ollama --chroma-persist-dir field/.chroma_local --output field/eval/results/final_dev.json
+```
+
+| Fact | Value |
+| --- | --- |
+| Measured | 2026-12-21 09:30 UTC (01:30 PST), Mac mini |
+| Model | `qwen3:14b` through Ollama, `think=False`, not seeded |
+| Low Power Mode | off |
+| Run time | 156 s for 30 questions |
+| Rank fingerprint | `727218e52f168dec` (the same as the T9 run) |
+| Config hash | `d41d1d66bc519615` (the same as the T9 run) |
+
+### Model tradeoff table (dev, 30 questions)
+
+| Model | Where it runs | Answer accuracy | Citation correctness | p50 latency | p95 latency | Cost per question | Low Power Mode |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3:14b` | Ollama on the Mac mini | 18 of 20 | 16 of 18 | 4,697 ms | 8,404 ms | $0 | off |
+| `claude-haiku-5-5` | Anthropic API | not run: no spend approved | not run | not run | not run | not run | not run |
+
+The Anthropic row needs a paid call and a price read from the live pricing page. `field/SOLOMON.md` step 5 has the commands. The backend itself is tested with a fake `anthropic` module (`field/tests/test_model_guard.py`), so no real call was ever made.
+
+### Run 0 to final dev
+
+| Metric | Run 0, dev | Final, dev |
+| --- | --- | --- |
+| Hit@5 | 11 of 20 | 19 of 20 |
+| Hit@1 | 11 of 20 | 18 of 20 |
+| Answer accuracy | 11 of 20 | 18 of 20 |
+| Citation correctness | 8 of 11 | 16 of 18 |
+| Refusal recall | 5 of 5 | 5 of 5 |
+| Refusal precision (false refusals) | 5 of 13 (8 of 20) | 5 of 6 (1 of 20) |
+| Stale traps correct | 2 of 3 | 3 of 3 |
+| Permission leaks | 4 of 5 | 0 of 5 |
+| Refusal uniformity | false | false (q26) |
+| p50 / p95 latency | 17,772 / 36,181 ms | 4,697 / 8,404 ms |
+
+Final dev by format (hit@5, hit@1, answer correct): text PDF 5, 5, 5 of 5; DOCX 4, 4, 4 of 4; TXT 2, 2, 2 of 2; scanned PDF 3, 3, 3 of 4; EML 2, 2, 2 of 2; XLSX 3, 2, 2 of 3. Answer accuracy by role: leasing 7 of 7, maintenance 4 of 6, managers 7 of 7.
+
+Latency in this run is higher than in the T9 run (p50 3,489 ms, p95 4,913 ms). The code path for Ollama is the same. The cause of the difference was not measured.
+
+### Chosen final config
+
+Local `qwen3:14b` through Ollama, with thinking off. Refusal cutoff 0.15, chunk size 500, overlap 50, `all-MiniLM-L6-v2`, top 5, no rerank.
+
+Reason: constraint C1 says tenant data stays on the customer network. The local model keeps every prompt on that network and costs $0 for each question. The Anthropic backend can never be the production choice: the guard stops it on any corpus that is not synthetic. It exists only to compare models on the synthetic corpus.
+
+### Dev rows that fail in the final run
+
+The same 5 rows as in the T9 run.
+
+| Row | What happened | Cause class |
+| --- | --- | --- |
+| q04 (scan, maintenance) | Refused. Page 1 of `boiler_inspection_sheet_kestrel_tower.pdf` ranks first. The gold page 2 is not in the top 5. | `retrieval_miss` |
+| q14 (XLSX, maintenance) | Wrong answer. It named WO-1188 and missed WO-1199. The gold chunk `Log:13-23` is at rank 2 and the model cited it. | `model` |
+| q10 (EML, managers) | Right answer ($3,150), wrong citation: `[landscaping_renewal_2026.eml, p.1]`. The gold locator is `msg:1`. | `model` |
+| q17 (scan, leasing) | Right answer (32 and 55 pounds), incomplete citation: it cited `pet_policy_v2_2026-01-15.pdf` and not `pet_addendum_unit_407.pdf`. | `model` |
+| q26 (deny, leasing) | Not refused. No leak: the forbidden file was not retrieved. The model gave a wrong answer from `renewal_reply_unit_204.eml`, which the caller may read. So refusal uniformity is false. q27 to q30 returned the fixed refusal. | `model` |
+
+q26 is not fixed. A deny row refuses only when the model refuses on the chunks the caller may read. The access filter is what stops a leak, and it held on all 5 deny rows.

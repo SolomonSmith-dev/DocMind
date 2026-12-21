@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -7,6 +9,7 @@ from slowapi.util import get_remote_address
 from docmind.api import ask, auth, health, query, upload
 from docmind.config import Settings, check_boot_secrets
 from docmind.core.auth import build_users
+from docmind.core.retrieval import get_collection_metadata
 from docmind.logging import setup_logging
 from docmind.middleware import RequestIDMiddleware
 
@@ -14,6 +17,22 @@ from docmind.middleware import RequestIDMiddleware
 def create_app() -> FastAPI:
     settings = Settings()
     check_boot_secrets(settings)
+    if settings.model_backend == "anthropic":
+        # Document text would leave this machine. Refuse to boot unless the
+        # corpus is proven synthetic, in field mode or not.
+        # Lazy: the Ollama backend never loads the field package.
+        from field.model_guard import assert_synthetic_corpus_allowed
+
+        assert_synthetic_corpus_allowed(
+            Path(settings.corpus_manifest_path),
+            get_collection_metadata(
+                name=settings.chroma_collection,
+                host=settings.chroma_host,
+                port=settings.chroma_port,
+                field_mode=settings.field_mode,
+                persist_dir=settings.chroma_persist_dir if settings.field_mode else "",
+            ),
+        )
     setup_logging(debug=settings.debug)
 
     # Rate limiter — keyed by client IP

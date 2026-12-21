@@ -1,3 +1,6 @@
+from typing import Literal
+
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -52,6 +55,18 @@ class Settings(BaseSettings):
     # (field/eval/results/threshold_sweep.json).
     refusal_score_threshold: float = 0.15
 
+    # Which language model answers. "anthropic" sends document text to a paid
+    # API, so boot and every call first prove the corpus is synthetic
+    # (field/model_guard.py). It needs the `anthropic` extra.
+    model_backend: Literal["ollama", "anthropic"] = "ollama"
+    anthropic_model: str = "claude-haiku-5-5"
+    # Read from ANTHROPIC_API_KEY (no DOCMIND_ prefix), in the shell or `.env`.
+    anthropic_api_key: str = Field(default="", validation_alias="ANTHROPIC_API_KEY")
+    # Paths are relative to the working directory (the repo root, or /app).
+    corpus_manifest_path: str = "field/corpus/manifest.json"
+    ingest_report_path: str = "field/ingest-report.json"
+    access_rules_path: str = "field/access-rules.yaml"
+
     model_config = {"env_file": ".env", "env_prefix": "DOCMIND_"}
 
 
@@ -65,7 +80,14 @@ def check_boot_secrets(settings: Settings) -> None:
 
     Field mode needs OIDC settings instead of local secrets. Its check runs
     before the insecure-defaults escape so that flag can never disable it.
+    The Anthropic backend needs its API key in both modes, and that check
+    runs first for the same reason.
     """
+    if settings.model_backend == "anthropic" and not settings.anthropic_api_key.strip():
+        raise RuntimeError(
+            "Refusing to boot with DOCMIND_MODEL_BACKEND=anthropic and no key: "
+            "set ANTHROPIC_API_KEY."
+        )
     if settings.field_mode:
         missing = [
             f"DOCMIND_{name.upper()}"

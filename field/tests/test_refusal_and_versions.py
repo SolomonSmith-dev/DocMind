@@ -438,6 +438,9 @@ def _field_args(**changes) -> argparse.Namespace:
         "chroma_host": "localhost",
         "chroma_port": 0,
         "chroma_persist_dir": None,
+        "backend": "ollama",
+        "input_price_per_mtok": None,
+        "output_price_per_mtok": None,
     }
     return argparse.Namespace(**{**values, **changes})
 
