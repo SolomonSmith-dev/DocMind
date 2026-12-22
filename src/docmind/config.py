@@ -1,3 +1,6 @@
+from typing import Literal
+
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -35,6 +38,35 @@ class Settings(BaseSettings):
     # Otherwise boot refuses the built-in secrets and passwords.
     allow_insecure_defaults: bool = False
 
+    # Field mode: OIDC (Keycloak) auth replaces local login and upload.
+    field_mode: bool = False
+    # External URL; must equal the token's `iss` claim exactly.
+    oidc_issuer_url: str = ""
+    # Internal URL the API fetches signing keys from (split from the issuer).
+    oidc_jwks_url: str = ""
+    oidc_audience: str = "docmind-api"
+    oidc_client_id: str = "docmind-web"
+    oidc_redirect_path: str = "/oidc/callback"
+    oidc_groups_claim: str = "groups"
+    oidc_clock_skew_seconds: int = 30
+    chroma_persist_dir: str = ""
+    # Field mode: the top chunk must score at least this, or the answer is the
+    # uniform refusal and the model is not called. Chosen by the dev sweep
+    # (field/eval/results/threshold_sweep.json).
+    refusal_score_threshold: float = 0.15
+
+    # Which language model answers. "anthropic" sends document text to a paid
+    # API, so boot and every call first prove the corpus is synthetic
+    # (field/model_guard.py). It needs the `anthropic` extra.
+    model_backend: Literal["ollama", "anthropic"] = "ollama"
+    anthropic_model: str = "claude-haiku-5-5"
+    # Read from ANTHROPIC_API_KEY (no DOCMIND_ prefix), in the shell or `.env`.
+    anthropic_api_key: str = Field(default="", validation_alias="ANTHROPIC_API_KEY")
+    # Paths are relative to the working directory (the repo root, or /app).
+    corpus_manifest_path: str = "field/corpus/manifest.json"
+    ingest_report_path: str = "field/ingest-report.json"
+    access_rules_path: str = "field/access-rules.yaml"
+
     model_config = {"env_file": ".env", "env_prefix": "DOCMIND_"}
 
 
@@ -44,7 +76,31 @@ DEFAULT_DEMO_PASSWORD = Settings.model_fields["demo_password"].default
 
 
 def check_boot_secrets(settings: Settings) -> None:
-    """Refuse to start with the built-in JWT secret or default passwords."""
+    """Refuse to start with the built-in JWT secret or default passwords.
+
+    Field mode needs OIDC settings instead of local secrets. Its check runs
+    before the insecure-defaults escape so that flag can never disable it.
+    The Anthropic backend needs its API key in both modes, and that check
+    runs first for the same reason.
+    """
+    if settings.model_backend == "anthropic" and not settings.anthropic_api_key.strip():
+        raise RuntimeError(
+            "Refusing to boot with DOCMIND_MODEL_BACKEND=anthropic and no key: "
+            "set ANTHROPIC_API_KEY."
+        )
+    if settings.field_mode:
+        missing = [
+            f"DOCMIND_{name.upper()}"
+            for name in ("oidc_issuer_url", "oidc_jwks_url", "oidc_audience")
+            if not getattr(settings, name).strip()
+        ]
+        if missing:
+            raise RuntimeError(
+                "Refusing to boot in field mode without OIDC settings: set "
+                + ", ".join(missing)
+                + "."
+            )
+        return
     if settings.allow_insecure_defaults:
         return
     problems = []

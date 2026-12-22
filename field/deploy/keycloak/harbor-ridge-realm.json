@@ -1,0 +1,135 @@
+{
+  "realm": "harbor-ridge",
+  "displayName": "Harbor Ridge (simulated)",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "groups": [
+    { "name": "managers", "path": "/managers" },
+    { "name": "leasing", "path": "/leasing" },
+    { "name": "maintenance", "path": "/maintenance" }
+  ],
+  "users": [
+    {
+      "username": "maya.chen",
+      "enabled": true,
+      "firstName": "Maya",
+      "lastName": "Chen",
+      "email": "maya.chen@harbor-ridge.example",
+      "emailVerified": true,
+      "groups": ["/managers"]
+    },
+    {
+      "username": "devon.brooks",
+      "enabled": true,
+      "firstName": "Devon",
+      "lastName": "Brooks",
+      "email": "devon.brooks@harbor-ridge.example",
+      "emailVerified": true,
+      "groups": ["/leasing"]
+    },
+    {
+      "username": "carlos.vega",
+      "enabled": true,
+      "firstName": "Carlos",
+      "lastName": "Vega",
+      "email": "carlos.vega@harbor-ridge.example",
+      "emailVerified": true,
+      "groups": ["/maintenance"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "docmind-web",
+      "name": "DocMind web app",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://__TAILSCALE_FQDN__/oidc/callback",
+        "http://localhost:5173/oidc/callback"
+      ],
+      "webOrigins": ["https://__TAILSCALE_FQDN__", "http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://__TAILSCALE_FQDN__/*##http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "docmind-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "docmind-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "docmind-cli",
+      "name": "DocMind field-doctor (smoke tests only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "docmind-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "docmind-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -8,14 +8,18 @@ interface Props {
 
 export default function CitationCard({ citation, index }: Props) {
   const [open, setOpen] = useState(false);
+  // A sheet range or a message has no page: the label stands as it is (RentRoll:2-11, msg:1).
+  const place = citation.page_label || `p.${citation.page_number}`;
 
   return (
     <div style={styles.card}>
-      <button style={styles.toggle} onClick={() => setOpen((o) => !o)}>
+      <button style={styles.toggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span style={styles.badge}>[{index + 1}]</span>
         <span style={styles.filename}>{citation.source_filename}</span>
-        <span style={styles.page}>p.{citation.page_number}</span>
-        <span style={styles.chevron}>{open ? "▲" : "▼"}</span>
+        <span style={styles.where}>
+          <span style={styles.page}>{place}</span>
+          <span style={styles.chevron} aria-hidden="true">{open ? "▲" : "▼"}</span>
+        </span>
       </button>
       {open && <p style={styles.snippet}>{citation.text_snippet}</p>}
     </div>
@@ -24,39 +28,43 @@ export default function CitationCard({ citation, index }: Props) {
 
 const styles: Record<string, React.CSSProperties> = {
   card: {
-    border: "1px solid #e2e8f0",
-    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--surface)",
     overflow: "hidden",
   },
   toggle: {
     width: "100%",
+    minHeight: 44,
     display: "flex",
     alignItems: "center",
-    gap: 8,
-    padding: "10px 14px",
-    background: "#f8fafc",
+    flexWrap: "wrap",
+    gap: "var(--space-1)",
+    padding: "var(--space-1) var(--space-2)",
+    background: "var(--surface-2)",
+    color: "var(--text)",
     border: "none",
     cursor: "pointer",
     textAlign: "left",
-    fontSize: 13,
+    fontSize: "var(--text-sm)",
   },
   badge: {
-    background: "#2563eb",
-    color: "#fff",
-    borderRadius: 4,
-    padding: "1px 6px",
-    fontSize: 11,
-    fontWeight: 700,
+    fontFamily: "var(--font-mono)",
+    fontSize: "var(--text-xs)",
+    fontWeight: 500,
+    color: "var(--accent)",
   },
-  filename: { flex: 1, fontWeight: 500 },
-  page: { color: "#64748b" },
-  chevron: { fontSize: 10, color: "#94a3b8" },
+  filename: { flex: "1 1 10rem", minWidth: 0, fontWeight: 500, overflowWrap: "anywhere" },
+  // The label and the chevron wrap together, to the right edge.
+  where: { display: "flex", gap: "var(--space-1)", marginLeft: "auto", flexShrink: 0 },
+  page: { fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", color: "var(--text-2)" },
+  chevron: { fontSize: "var(--text-xs)", color: "var(--text-3)" },
   snippet: {
-    padding: "10px 14px",
-    fontSize: 13,
-    color: "#475569",
+    padding: "var(--space-1) var(--space-2)",
+    fontSize: "var(--text-sm)",
+    color: "var(--text-2)",
     lineHeight: 1.6,
-    background: "#fff",
-    borderTop: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    borderTop: "1px solid var(--border)",
+    overflowWrap: "anywhere",
   },
 };

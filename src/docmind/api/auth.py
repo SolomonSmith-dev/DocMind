@@ -1,12 +1,24 @@
-"""POST /api/auth/token -- issue a JWT access token."""
+"""Auth endpoints.
+
+- POST /api/auth/token: issue a local JWT (403 in field mode)
+- GET /api/me: the caller's Principal
+- GET /api/auth/config: unauthenticated SPA login settings
+"""
+
+from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from docmind.core.auth import authenticate_user, create_access_token
+from docmind.core.auth import (
+    Principal,
+    authenticate_user,
+    create_access_token,
+    get_current_principal,
+)
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -23,6 +35,21 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class MeResponse(BaseModel):
+    sub: str
+    username: str
+    role: str
+    groups: list[str]
+    auth_mode: str
+
+
+class AuthConfigResponse(BaseModel):
+    field_mode: bool
+    oidc_authority: str
+    oidc_client_id: str
+    oidc_redirect_path: str
+
+
 @router.post("/auth/token", response_model=TokenResponse)
 @limiter.limit("10/minute")
 async def issue_token(request: Request, body: TokenRequest):
@@ -32,6 +59,11 @@ async def issue_token(request: Request, body: TokenRequest):
     subsequent /api/* requests (except /health).
     """
     settings = request.app.state.settings
+    if settings.field_mode:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Local login is disabled; sign in with SSO",
+        )
     users = request.app.state.users
 
     if not authenticate_user(body.username, body.password, users):
@@ -51,3 +83,25 @@ async def issue_token(request: Request, body: TokenRequest):
 
     logger.info("token_issued", username=body.username)
     return TokenResponse(access_token=token)
+
+
+@router.get("/me", response_model=MeResponse)
+def me(principal: Annotated[Principal, Depends(get_current_principal)]):
+    return MeResponse(
+        sub=principal.sub,
+        username=principal.username,
+        role=principal.role,
+        groups=list(principal.groups),
+        auth_mode=principal.auth_mode,
+    )
+
+
+@router.get("/auth/config", response_model=AuthConfigResponse)
+async def auth_config(request: Request):
+    settings = request.app.state.settings
+    return AuthConfigResponse(
+        field_mode=settings.field_mode,
+        oidc_authority=settings.oidc_issuer_url,
+        oidc_client_id=settings.oidc_client_id,
+        oidc_redirect_path=settings.oidc_redirect_path,
+    )

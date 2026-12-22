@@ -1,0 +1,36 @@
+# One-off image: builds the corpus and runs the batch ingest with OCR.
+# The standing api image has no OCR tools. Build context: the repo root.
+FROM python:3.11.18-slim
+
+WORKDIR /app
+
+# ocrmypdf stops at start without the ghostscript binary, and tesseract
+# reads no page without its English data.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libmagic1 \
+    tesseract-ocr \
+    tesseract-ocr-eng \
+    ghostscript \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml .
+COPY src/ src/
+COPY field/ field/
+
+# --index-url, never --extra-index-url: CPU-only torch, no CUDA wheels.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+    && pip install --no-cache-dir ".[ocr]"
+
+# Not root: this container parses files and writes to the host folder
+# ./field_data, which must be writable by uid 1000.
+RUN useradd --create-home --uid 1000 docmind \
+    && mkdir -p .cache \
+    && chown docmind .cache
+USER docmind
+
+ENV HF_HOME=/app/.cache/huggingface
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
+CMD ["field-ingest", "--help"]

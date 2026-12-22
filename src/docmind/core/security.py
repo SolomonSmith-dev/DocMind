@@ -10,6 +10,8 @@ Every uploaded file passes through these checks before any processing:
 Supported formats:
 - PDF: magic bytes %PDF
 - DOCX: ZIP container (PK\x03\x04) verified to contain word/document.xml
+- XLSX: ZIP container with xl/workbook.xml, inside the ZIP-bomb caps
+- EML: text with at least 2 distinct RFC 822 headers before the first blank line
 - TXT: text/plain detected by libmagic
 """
 
@@ -28,6 +30,8 @@ logger = structlog.get_logger()
 MIME_TO_EXTENSION: dict[str, str] = {
     "application/pdf": ".pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "message/rfc822": ".eml",
     "text/plain": ".txt",
 }
 
@@ -35,6 +39,16 @@ ALLOWED_MIME_TYPES = set(MIME_TO_EXTENSION.keys())
 
 # Max upload size in bytes (25 MB)
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+
+# ZIP-bomb caps for a workbook. They are read from the ZIP directory, so
+# nothing is decompressed to check them.
+MAX_ZIP_ENTRIES = 1000
+MAX_ZIP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+MAX_ZIP_RATIO = 100
+
+_EML_HEADER_RE = re.compile(
+    rb"^(from|to|subject|date|mime-version):", re.IGNORECASE | re.MULTILINE
+)
 
 
 def validate_file_size(content: bytes, max_bytes: int = MAX_UPLOAD_BYTES) -> None:
@@ -62,6 +76,38 @@ def _is_valid_docx(content: bytes) -> bool:
         return False
 
 
+def _is_valid_xlsx(content: bytes) -> bool:
+    """True for a ZIP that holds xl/workbook.xml and is not a ZIP bomb.
+
+    The sizes come from the ZIP directory. Python's zipfile never reads more
+    of an entry than the directory declares, so a false size cannot pass the
+    caps and then expand. The ratio uses the real file length, which entries
+    that share bytes cannot inflate.
+    """
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as zf:
+            entries = zf.infolist()
+    except zipfile.BadZipFile:
+        return False
+    uncompressed = sum(entry.file_size for entry in entries)
+    return (
+        any(entry.filename == "xl/workbook.xml" for entry in entries)
+        and len(entries) <= MAX_ZIP_ENTRIES
+        and uncompressed <= MAX_ZIP_UNCOMPRESSED_BYTES
+        and uncompressed <= MAX_ZIP_RATIO * len(content)
+    )
+
+
+def _is_eml_headers(content: bytes) -> bool:
+    """True when the header block names at least 2 distinct RFC 822 headers.
+
+    The header block ends at the first blank line. One header-like line is
+    not enough: a plain-text note can start with "Subject:".
+    """
+    head = re.split(rb"\r?\n\r?\n", content, maxsplit=1)[0]
+    return len({name.lower() for name in _EML_HEADER_RE.findall(head)}) >= 2
+
+
 def validate_magic_bytes(content: bytes) -> str:
     """Check the actual file type using magic bytes.
 
@@ -77,6 +123,8 @@ def validate_magic_bytes(content: bytes) -> str:
       manually and verify the internal OOXML structure via _is_valid_docx().
       We do NOT pass the full file to libmagic for ZIP because some libmagic
       builds require more context than a small buffer to identify ZIP.
+    - XLSX: the same ZIP path, verified by _is_valid_xlsx() (with bomb caps).
+    - EML: text that _is_eml_headers() accepts.
     - TXT: text/plain detected by libmagic from the first 2048 bytes.
 
     Returns the detected MIME type string.
@@ -90,16 +138,27 @@ def validate_magic_bytes(content: bytes) -> str:
                 "application/vnd.openxmlformats-officedocument"
                 ".wordprocessingml.document"
             )
-        # ZIP but not a valid DOCX -- reject
-        logger.warning("file_type_rejected", detected_mime="application/zip (not DOCX)")
+        if _is_valid_xlsx(content):
+            return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        # ZIP but not a valid DOCX or a safe XLSX -- reject
+        logger.warning(
+            "file_type_rejected", detected_mime="application/zip (not DOCX or XLSX)"
+        )
         raise ValueError(
             "File type 'application/zip' not allowed. "
-            "Only DOCX (Word) ZIP containers are accepted."
+            "Only DOCX (Word) and XLSX (Excel) ZIP containers are accepted."
         )
 
     detected_mime = magic.from_buffer(content[:2048], mime=True)
 
-    if detected_mime not in ALLOWED_MIME_TYPES:
+    # libmagic names an email by its first line only, so the header block
+    # decides. An email-like file with fewer than 2 headers is handled as
+    # before: plain text passes, message/rfc822 is rejected.
+    is_text = detected_mime in ("text/plain", "message/rfc822")
+    if is_text and _is_eml_headers(content):
+        return "message/rfc822"
+
+    if detected_mime not in ALLOWED_MIME_TYPES or detected_mime == "message/rfc822":
         logger.warning(
             "file_type_rejected",
             detected_mime=detected_mime,

@@ -1,0 +1,97 @@
+/* Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames) */
+:root {
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --text-xs: .8125rem; --text-sm: .875rem; --text-base: 1.0625rem; --text-lg: 1.25rem;
+  --text-xl: 1.625rem; --text-2xl: clamp(1.875rem, 3.2vw, 2.25rem); --text-3xl: clamp(2.25rem, 5vw, 3.25rem);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2rem; --space-6: 3rem; --space-8: 4rem;
+  --container: 68rem; --measure: 40rem; --radius: 10px; --ease: cubic-bezier(.2,.6,.2,1);
+  /* light (default) */
+  --bg: #F7F6F2; --surface: #FFFFFF; --surface-2: #EFEDE6;
+  --text: #161614; --text-2: #55554F; --text-3: #6E6D66;
+  --border: #E2DFD6; --border-strong: #CBC7BB;
+  --accent: #1E5B47; --accent-hover: #164535; --accent-soft: #E3EEE8; --on-accent: #FFFFFF; --live: #23935F;
+  /* A3sthetic pigments (light) */
+  --pigment-indigo: #2B3F7A; --pigment-kola: #A3321F; --pigment-mudcloth: #6B4527;
+  --pigment-ndebele-blue: #1F5FA8; --pigment-ochre: #A8701A; --pigment-ndebele-yellow: #D9A520;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111210; --surface: #181A17; --surface-2: #20221F;
+    --text: #ECEBE5; --text-2: #B0AFA7; --text-3: #93928A;
+    --border: #2B2D29; --border-strong: #3B3E39;
+    --accent: #8BCFB2; --accent-hover: #A8DEC6; --accent-soft: #1C2C25; --on-accent: #0E1A15; --live: #4CC38A;
+    --pigment-indigo: #8EA2E0; --pigment-kola: #E88A73; --pigment-mudcloth: #C9A07C;
+    --pigment-ndebele-blue: #7FB0EA; --pigment-ochre: #E0AE5A; --pigment-ndebele-yellow: #F0CB5E;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111210; --surface: #181A17; --surface-2: #20221F;
+  --text: #ECEBE5; --text-2: #B0AFA7; --text-3: #93928A;
+  --border: #2B2D29; --border-strong: #3B3E39;
+  --accent: #8BCFB2; --accent-hover: #A8DEC6; --accent-soft: #1C2C25; --on-accent: #0E1A15; --live: #4CC38A;
+  --pigment-indigo: #8EA2E0; --pigment-kola: #E88A73; --pigment-mudcloth: #C9A07C;
+  --pigment-ndebele-blue: #7FB0EA; --pigment-ochre: #E0AE5A; --pigment-ndebele-yellow: #F0CB5E;
+}
+
+/* Base. "html body" outranks the inline style block of index.html, which stays untouched. */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+html body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--font-body); font-size: var(--text-base); line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; }
+button, textarea, input { font-family: inherit; }
+button:disabled { opacity: .45; cursor: not-allowed !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Housetop: a frame inside a frame, 8px apart. */
+.housetop { border: 1px solid var(--border-strong); padding: var(--space-1); background: var(--surface); }
+.housetop > .inner { border: 1px solid var(--border); }
+
+/* Block grids. Column and row sizes arrive as --cols and --rows (inline, from the data). */
+.block { min-width: 0; padding: var(--space-3); }
+.ask-grid { display: grid; grid-template-columns: 5fr 8fr; }
+.ask-grid > .block + .block { border-left: 1px solid var(--border); }
+.gb-strips { display: grid; grid-template-rows: var(--rows); min-height: 18rem; }
+.gb-strip { display: grid; grid-template-columns: var(--cols); }
+.gb-strip > .block + .block { border-left: 1px solid var(--border); }
+.gb-strip + .gb-strip { border-top: 1px solid var(--border); }
+
+/* Layout */
+.app-main { max-width: var(--container); margin: 0 auto; width: 100%; padding: var(--space-4) var(--space-3); }
+.app-bar { padding: var(--space-1) var(--space-3); }
+.scroll { overflow-x: auto; }
+/* The ledger edge columns sit flush with the page edge, which also saves width at 390 px. */
+.scroll :is(th, td):first-child { padding-left: 0 !important; }
+.scroll :is(th, td):last-child { padding-right: 0 !important; }
+
+/* Top-bar tabs. */
+.tabs { display: flex; padding: 0 var(--space-3); background: var(--surface); border-bottom: 1px solid var(--border); }
+.tabs a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);
+  margin-bottom: -1px; border-bottom: 2px solid transparent;
+  color: var(--text-2); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+}
+.tabs a[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+/* State changes only, under 250 ms. */
+button, textarea, input, .tabs a {
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* 768 px and under: one column, 16 px gutters. */
+@media (max-width: 768px) {
+  .app-main { padding: var(--space-3) var(--space-2); }
+  .app-bar, .tabs { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .block { padding: var(--space-2); }
+  .ask-grid, .gb-strip { grid-template-columns: 1fr; }
+  .gb-strips { grid-template-rows: none; min-height: 0; }
+  .ask-grid > .block + .block, .gb-strip > .block + .block { border-left: 0; border-top: 1px solid var(--border); }
+}

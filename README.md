@@ -2,6 +2,47 @@
 
 [![CI](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml) [![E2E](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
 
+## DocMind Field: Harbor Ridge
+
+Not a RAG demo. A deployment. Harbor Ridge is a simulated property manager with 80 files in a shared drive: text PDFs, scans, Word leases, a rent-roll spreadsheet, exported emails, and two versions of the same pet policy. Six staff, three roles, one rule from the owner: tenant data does not leave the building. I took DocMind, my own document Q&A, and put it inside that setup, with their sign-in, their folder permissions, their hardware and their documents as they are. Dev split before and after: 11 of 20 answerable right on Run 0, 18 of 20 after the fixes. Frozen held-out split: 18 of 20 answerable right, 5 of 5 out-of-corpus questions refused, 0 of 5 held-out permission traps leaked (0 leaks across 180 role-question runs in the full leak gate), and every miss is listed with its cause. I do not pretend this customer is real. What I can show is the loop I would run with one: ask what they refuse to change, deploy into that, count the failures, and write the station down so the next person runs it without me. Available January 2027, remote or on site.
+
+<!-- FIELD_EVIDENCE_START -->
+| Metric | Run 0 (dev) | Final (dev) | Held-out (run once) |
+| --- | --- | --- | --- |
+| Page hit@5 | 11 of 20 (55%) | 19 of 20 (95%) | 19 of 20 (95%) |
+| Page hit@5, scanned PDFs | 0 of 4 (0%) | 3 of 4 (75%) | 4 of 4 (100%) |
+| Answer accuracy | 11 of 20 (55%) | 18 of 20 (90%) | 18 of 20 (90%) |
+| Citation correctness | 8 of 11 (73%) | 16 of 18 (89%) | 16 of 18 (89%) |
+| Refusal recall | 5 of 5 (100%) | 5 of 5 (100%) | 5 of 5 (100%) |
+| False refusals | 8 of 20 (40%) | 1 of 20 (5%) | 1 of 20 (5%) |
+| Stale-version traps correct | 2 of 3 (67%) | 3 of 3 (100%) | 3 of 3 (100%) |
+| Permission traps leaked | 4 of 5 | 0 of 5 | 0 of 5 |
+| p50 latency | 17,772 ms | 4,697 ms | 4,543 ms |
+| p95 latency | 36,181 ms | 8,404 ms | 13,229 ms |
+<!-- FIELD_EVIDENCE_END -->
+
+The dev columns and the held-out column are different questions (q01 to q30 and q31 to q60). They are never pooled. The held-out split ran one time. The table is built from the 3 files in `field/eval/results/`: `python field/eval/check_readme_drift.py` fails when the two differ.
+
+Review and limits:
+
+- Human-reviewed gold questions: 0 of 60 so far. Solomon's read of 20 is a step in field/SOLOMON.md.
+- No outside reader tested `field/handover/ONE-PAGER.md`. That test was skipped (decision D3, option B).
+- 10 code limits from review are recorded in `field/handover/known-limits.md`. They are not fixed.
+- Nothing has run on the server yet. The deploy, the doctor drills and the second-device sign-in are steps in `field/SOLOMON.md`.
+- The Anthropic backend was never run with a paid call. Its tests use a fake `anthropic` module.
+
+Where to look:
+
+- [`field/eval/RESULTS.md`](field/eval/RESULTS.md): every run, every failed row and its cause class.
+- [`field/eval/report.html`](field/eval/report.html): the same numbers as one static page.
+- [`field/SEAMS.md`](field/SEAMS.md): the 11 changes to DocMind core code.
+- [`field/handover/RUNBOOK.md`](field/handover/RUNBOOK.md): the 7 operator steps.
+- [`field/handover/ONE-PAGER.md`](field/handover/ONE-PAGER.md): the guide for the office manager.
+- [`field/handover/known-limits.md`](field/handover/known-limits.md): what is weak and what is not done.
+- [`field/customer/`](field/customer/): the simulated customer, its constraints, roles and targets.
+
+## DocMind, the product
+
 Upload a PDF, ask a question, get an answer that names the page it came from. Runs on your own machine: Ollama for the model, ChromaDB for the vectors, no API key.
 
 Most RAG demos stop at "retrieve, then prompt." This one treats the document as hostile input and the answer as something a reader has to be able to check:
@@ -15,7 +56,7 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 | Claim | Check |
 |---|---|
-| 127 tests, all passing | `pytest -q` prints `127 passed` (Python 3.14.9, run 2026-12-04). Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
+| 238 tests, all passing | `pytest -q` prints `238 passed, 2 deselected` (Python 3.14.9, run 2026-12-21). The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `127 passed`; the other 111 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
 | CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
 | Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
@@ -39,7 +80,7 @@ python evals/page_citation.py                # writes evals/results/page_citatio
 
 ## How to run
 
-Everything runs locally. Two paths.
+Everything runs locally. Three paths.
 
 **Docker Compose** (API + ChromaDB + Ollama + React UI):
 
@@ -66,6 +107,41 @@ cd web && npm install && npm run dev                   # UI at http://localhost:
 ```
 
 If no ChromaDB server answers, the API logs a warning and falls back to an in-process ephemeral store, so you can try the pipeline with nothing but Ollama running. Data in that mode is gone on restart.
+
+**DocMind Field from a clean clone** (macOS, no Docker). Run each command from the repo root. Until pull request 59 is merged, the field code is on the branch `field/build`: run `git checkout field/build` right after the clone.
+
+```bash
+git clone https://github.com/SolomonSmith-dev/DocMind.git && cd DocMind
+brew install libmagic tesseract ocrmypdf ghostscript
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.11 or newer
+pip install -e ".[dev,ocr]"                          # about 5 minutes, it gets torch
+python field/corpus/make_corpus.py --seed 42
+field-ingest --reset-collection --chroma-persist-dir field/.chroma_local --report /tmp/field-ingest-report.json
+pytest -q
+python field/eval/check_heldout_once.py
+python field/eval/check_readme_drift.py
+```
+
+- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.11.
+- `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
+- `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
+- `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
+- `pytest -q` runs `tests/` and `field/tests/` and prints `238 passed, 2 deselected`. It needs no Ollama.
+- The two checks print `HELDOUT_ONCE_OK` and `README_DRIFT_OK`.
+
+The dev eval needs Ollama with the model `qwen3:14b` (`ollama pull qwen3:14b`):
+
+```bash
+python field/eval/run.py --mode field --split dev --backend ollama --chroma-persist-dir field/.chroma_local --output /tmp/field-dev-rerun.json
+```
+
+It prints a line that starts with `FIELD_OK`. It is the final dev command of `field/eval/RESULTS.md` with a different `--output`, so the committed `final_dev.json` stays as it is. The model is not seeded, so a count can differ by a row from that file.
+
+Never run the held-out split again: no `--split heldout`, no `--allow-heldout-once`, no `pytest -m heldout`. It ran one time. `check_heldout_once.py` fails when `heldout.json` is in a second commit.
+
+To read the eval report, open `field/eval/report.html` in a browser (on macOS: `open field/eval/report.html`). It is one static file with local fonts.
+
+The server deploy with Docker is in [`field/handover/RUNBOOK.md`](field/handover/RUNBOOK.md).
 
 ## Architecture
 
@@ -145,7 +221,7 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 127 tests
+pytest -q                    # 238 tests: 127 in tests/, 111 in field/tests/
 ruff check src/ tests/ evals/
 ruff format --check src/ tests/ evals/
 cd web && npm run test:e2e   # needs the API on :8000

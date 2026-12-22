@@ -15,18 +15,34 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install ruff
-      - run: ruff check src/ tests/ evals/
-      - run: ruff format --check src/ tests/ evals/
+      - run: ruff check src/ tests/ evals/ field/
+      - run: ruff format --check src/ tests/ evals/ field/
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # test_readme_drift.py diffs against origin/main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install ".[dev]"
       - run: pytest -v
+      - run: python field/eval/check_readme_drift.py
+
+  heldout-once:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # check_heldout_once.py reads the full git history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyyaml
+      - run: python field/eval/validate.py
+      - run: python field/eval/check_heldout_once.py
 
   security:
     runs-on: ubuntu-latest

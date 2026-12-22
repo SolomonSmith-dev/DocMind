@@ -1,0 +1,149 @@
+# Field deploy for the home server: web, api, chromadb, keycloak, and a
+# one-off ingest job. The model runs on another machine (no ollama here).
+#
+# Every command needs --env-file .env.field, for example:
+#   docker compose -f docker-compose.field.yml --env-file .env.field up -d --build
+# Without it the names below are empty, so each one is marked required.
+#
+# Image tags were read from the registry tag lists on 2026-12-21. No image was
+# pulled or run by the build, so the two healthcheck probes are UNVERIFIED
+# until the first start on the server (field/SOLOMON.md, section 6, step 13).
+
+services:
+  web:
+    build: ./web  # node:22.24.0-alpine and nginx:1.30.9-alpine (web/Dockerfile)
+    ports:
+      # The only host port. "tailscale serve" puts HTTPS in front of it.
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./field/deploy/nginx.field.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m
+    networks: [field_net]
+
+  api:
+    build: .  # python:3.11.18-slim (Dockerfile)
+    user: docmind  # uid 1000, not root; the ingest image sets the same user itself
+    environment:
+      # Non-secret values only. No Keycloak password and no DOCMIND_DOCTOR_*
+      # secret may stand here.
+      DOCMIND_FIELD_MODE: "true"
+      DOCMIND_CHROMA_HOST: chromadb
+      DOCMIND_CHROMA_PORT: "8000"
+      DOCMIND_CHROMA_PERSIST_DIR: ""
+      DOCMIND_INGEST_REPORT_PATH: /app/field_data/ingest-report.json
+      DOCMIND_CORPUS_MANIFEST_PATH: /app/field_data/manifest.json
+      DOCMIND_OIDC_ISSUER_URL: https://${TAILSCALE_FQDN:?set TAILSCALE_FQDN in .env.field and pass --env-file .env.field}/auth/realms/harbor-ridge
+      DOCMIND_OIDC_JWKS_URL: http://keycloak:8080/auth/realms/harbor-ridge/protocol/openid-connect/certs
+      DOCMIND_OIDC_AUDIENCE: docmind-api
+      DOCMIND_OIDC_CLIENT_ID: docmind-web
+      DOCMIND_OIDC_REDIRECT_PATH: /oidc/callback
+      DOCMIND_ENABLE_RERANK: "false"
+      DOCMIND_OLLAMA_BASE_URL: http://${MAC_MINI_TAILSCALE_IP:?set MAC_MINI_TAILSCALE_IP in .env.field and pass --env-file .env.field}:11434
+      DOCMIND_OLLAMA_MODEL: qwen3:14b
+      DOCMIND_CORS_ORIGINS: '["https://${TAILSCALE_FQDN}"]'
+    volumes:
+      - ./field_data:/app/field_data:ro
+    depends_on:
+      chromadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1536m
+    networks: [field_net]
+
+  chromadb:
+    image: chromadb/chroma:1.5.9  # the same version as the client pin in pyproject.toml
+    volumes:
+      # Chroma 1.x keeps its data in /data (it was /chroma/chroma before 1.0).
+      - chroma_data:/data
+    healthcheck:
+      # Bash only: the image may have no curl, wget or python.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8000
+          && printf 'GET /api/v2/heartbeat HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          && read -r status <&3
+          && [[ $$status == *" 200"* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    mem_limit: 768m
+    networks: [field_net]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command:
+      - start
+      - --import-realm
+      - --http-enabled=true  # nginx talks plain HTTP inside the bridge network
+      - --http-relative-path=/auth
+      - --proxy-headers=xforwarded
+      - --hostname=https://${TAILSCALE_FQDN}/auth
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME in .env.field and pass --env-file .env.field}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD in .env.field and pass --env-file .env.field}
+      KC_DB: dev-file
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_APPEND: -Xms256m -Xmx512m -XX:MaxMetaspaceSize=192m
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      # Made by field/deploy/keycloak/render-realm.sh. It must exist before "up".
+      - ./field/deploy/keycloak/.rendered/harbor-ridge-realm.json:/opt/keycloak/data/import/harbor-ridge-realm.json:ro
+    healthcheck:
+      # The management port takes the /auth prefix from --http-relative-path.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          && printf 'GET /auth/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          && read -r status <&3
+          && [[ $$status == *" 200"* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    mem_limit: 1024m
+    networks: [field_net]
+
+  # One-off job, never part of "up". It builds the corpus into ./field_data and
+  # loads it into chromadb (field/SOLOMON.md, section 6, steps 16 and 17).
+  ingest:
+    profiles: ["ingest"]
+    build:
+      context: .
+      dockerfile: field/deploy/Dockerfile.ingest
+    volumes:
+      - ./field_data:/out
+    depends_on:
+      chromadb:
+        condition: service_healthy
+    mem_limit: 1536m
+    networks: [field_net]
+
+networks:
+  field_net:
+    driver: bridge
+
+volumes:
+  chroma_data:
+  keycloak_data:

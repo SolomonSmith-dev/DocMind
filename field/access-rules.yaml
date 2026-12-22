@@ -1,0 +1,22 @@
+# Harbor Ridge (simulated customer): which staff groups may read which folders.
+# A file that matches no rule fails ingest. If several rules match one path,
+# the rule with the longest non-wildcard prefix wins; on a tie, the last rule.
+version: 1
+valid_groups:
+  - managers
+  - leasing
+  - maintenance
+default_deny: true
+rules:
+  - pattern: "executive/**"
+    groups: ["managers"]
+  - pattern: "finance/**"
+    groups: ["managers"]
+  - pattern: "vendors/**"
+    groups: ["managers"]
+  - pattern: "leases/**"
+    groups: ["managers", "leasing"]
+  - pattern: "maintenance/**"
+    groups: ["managers", "maintenance"]
+  - pattern: "policies/**"
+    groups: ["managers", "leasing", "maintenance"]

@@ -1,0 +1,1196 @@
+{
+  "synthetic": true,
+  "seed": 42,
+  "corpus_sha256": "e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf",
+  "file_count": 80,
+  "files": [
+    {
+      "rel_path": "executive/acquisition_memo_marlin_quay.docx",
+      "format": "docx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "d099aa56d27f8a950b03b719105c1605ea9d4a3f6fad9f2e692590ef938370e6",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "executive/board_meeting_minutes_2025-11.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "b797cfbf6677cfd75040b518f2c80784e1b230915ced6494044c50469f81ebe3",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "executive/insurance_renewal_summary_2026.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "35c89b91b5b162a6739b32912253cec592f61bbb0b8ba4bd12d43fdf85c76043",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "executive/owner_report_q3_2025.docx",
+      "format": "docx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "59a53cfd99ec06fc563326b09da3deaf9f9881416c029efd7674edd6d5100166",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "executive/staffing_plan_2026.docx",
+      "format": "docx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "e77eab4780b21b2ac2e7ce753588ac80a269b00d32d8af0134c745ac876c2751",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "executive/strategic_plan_2026_2028.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "1818660a372ae0ecbdc6bdb859757f2513cb87ceef254bfb5d4c06f5e61f4da0",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/accounts_payable_aging_2026-01.xlsx",
+      "format": "xlsx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "0d58ab8f5947ac2162f1c898cb833553f7c024040acf026670733e0d80c93e8a",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/annual_financial_summary_2025.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "8830b120172956b04d70ea3e40066d90a1046f1a6f29bbd80176315955553ff9",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/insurance_premium_invoice.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "135733bc7c85ce085835b3601e9573f6737ba3e3c4187454f68a42b2513043f9",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/operating_budget_v1_2025-10-20.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "419c0b265f846fadc4419ca48f7def175d5f33a6443b075d9969dc104c2c0ee6",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/operating_budget_v2_2025-12-08.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "91352029c2709a2794aa67cc481541b65a267e7e4a78bad8b73c4170b81330e3",
+      "supersedes": "finance/operating_budget_v1_2025-10-20.pdf",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/property_tax_appeal_result.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "c430d41932928ff27fcbbc976ecd63d7df61e322054a7bff67e438c9e5622650",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/rent_increase_schedule_2026.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "0194d6c3df20ff33a99fa6ce4a48ea76b109137ae939d8adafe8f196c9016d66",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/rent_roll_2026-01.xlsx",
+      "format": "xlsx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "8d0d5d3c4c1dec5cd6937c7c21bcf68bf879f6877ad109c356655bf6919714fe",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "finance/utility_costs_2025.xlsx",
+      "format": "xlsx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "f8a7334a039007940efe95304bf80e49f9a4c31ccb7cad7ff3d3a0006e5cf167",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/application_screening_criteria.pdf",
+      "format": "pdf_text",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "50a4a9f0406bc2676823909682debd419d39377129e2d1d7a273aa1e272e5642",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/lease_agreement_unit_204.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "9031b169751c936c7a39d359411a2202a72afde9b121acd7bce9c82a265850eb",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/lease_agreement_unit_511.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "1e4a6a38d7985982756fdadf37e261269ae6fecfdb269090f88fda51176909b2",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/lease_renewal_terms_2026.pdf",
+      "format": "pdf_text",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "bc5fbe173c385ccd9297970d0892191210296e3c796a42ad92afc51db178b43f",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/leasing_office_tour_guide.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "08ee26182fdf954e34b891b310a249de579abe86a417da6849583787ad882e36",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/move_out_confirmation_unit_118.eml",
+      "format": "eml",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "9d93be86e43545cc806a5ba5845df71188c20f42f46507c4f3d31836d570a0ec",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/move_out_inspection_unit_118.pdf",
+      "format": "pdf_scan",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "0fabc32ba40ed81884a46b1220387cd79238a324a586b5f0a82a7f01e192bf43",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": true
+    },
+    {
+      "rel_path": "leases/noise_warning_unit_309.eml",
+      "format": "eml",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "b991899ed3dcff693b8e2c34fa00f6dccb745efc9bf0e2ce54a954b5669b8d83",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/parking_addendum_unit_312.pdf",
+      "format": "pdf_scan",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "413e59fef60c8324047601ba5939f147cdce955851948b426f0f897056aa14a7",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": true
+    },
+    {
+      "rel_path": "leases/parking_waitlist_reply.eml",
+      "format": "eml",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "664c89545b94fcccc8b5f5dda44b1cd84298c26e30d0277f41c04fd907f466dc",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/pet_addendum_unit_407.pdf",
+      "format": "pdf_scan",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "8254bbdf80afb7e6c3575b76e956ab7e90ea9de978b59edace55f48030cc1f7f",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": true
+    },
+    {
+      "rel_path": "leases/renewal_reply_unit_204.eml",
+      "format": "eml",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "d49034c9d80c7c5467061bc0cae81ef89a240efd7a05c7cbb50c3cd5107873c8",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/rent_increase_schedule_2026.pdf",
+      "format": "pdf_text",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "0194d6c3df20ff33a99fa6ce4a48ea76b109137ae939d8adafe8f196c9016d66",
+      "supersedes": null,
+      "is_duplicate": true,
+      "duplicate_of": "finance/rent_increase_schedule_2026.pdf",
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/standard_lease_template_v1_2024-06-01.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "ba24fef3738e972214b159afa394fe73f644f6f3dbd2e8330ee8c0d86c837aab",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/standard_lease_template_v2_2025-07-01.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "df50278580ce067f3d235f323edcd9bd621da52f60e83411feb2233339b04141",
+      "supersedes": "leases/standard_lease_template_v1_2024-06-01.docx",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "leases/sublet_request_procedure.docx",
+      "format": "docx",
+      "group": "leasing",
+      "allowed_groups": [
+        "managers",
+        "leasing"
+      ],
+      "content_sha256": "2d6fc5b9beffa72a760a88ebbf76727b9230085d1601ae31c66510b7737bd205",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/after_hours_leak_unit_309.eml",
+      "format": "eml",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "8896cc2f551db82f00decdbbc4327ed683495c7eff1177198aff20280abb6813",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/boiler_inspection_sheet_kestrel_tower.pdf",
+      "format": "pdf_scan",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "07ebde9756819cee27bd8359a91c6974791698581a194605694e5c71683fa100",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "maintenance/boiler_part_delay.eml",
+      "format": "eml",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "5b612ea1101e037e79a20dfe82aa2bf7eb435e8d1892292cd34b56c86550448f",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/boiler_room_shutdown_checklist.txt",
+      "format": "txt",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "e295e7c59ce1e01a05ab1f943914bc8447234175c53534dc8e9c84ad9c3c5a60",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/boiler_room_shutdown_checklist_copy.txt",
+      "format": "txt",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "e295e7c59ce1e01a05ab1f943914bc8447234175c53534dc8e9c84ad9c3c5a60",
+      "supersedes": null,
+      "is_duplicate": true,
+      "duplicate_of": "maintenance/boiler_room_shutdown_checklist.txt",
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/elevator_inspection_certificate_dockside.pdf",
+      "format": "pdf_scan",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "a9ce377cf6977ec3b9ef9d81f1a0eefe167096263a25e83eb1e824a8c7d50634",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "maintenance/elevator_outage_notice_dockside.eml",
+      "format": "eml",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "94740b14582ba8834b6132964172dcc9c6b154ceeedfeeb5922df58f7120def7",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/fire_extinguisher_inspection_log.pdf",
+      "format": "pdf_scan",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "d6511f71bfb5598467b1922c1338c6df77eb014888d0ea848cfc588936091c22",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "maintenance/hvac_filter_order.eml",
+      "format": "eml",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "8bba48d262e7257ee754df279404f0b3722b9abaac0cc6d8fcad33d6a02c078f",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/lockout_tagout_procedure.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "a20521872c9a39f2012548415940c28307b5f15b773a631d75f3229aded0b221",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/on_call_rotation_notes.txt",
+      "format": "txt",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "8f63654e150b8b70448488562460c60f29e38c69b4ab8a46c68e957f26872d24",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/preventive_maintenance_schedule_v1_2025-02-10.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "dbf525b4d3a39724c19e9b4fdca18271a848e6c8640bd4217e90b6e133cdb709",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/preventive_maintenance_schedule_v2_2025-12-01.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "1d7598b45e88d8a84777cac5490b4f930538a62888a7d2ed9b8dd7c12a657d16",
+      "supersedes": "maintenance/preventive_maintenance_schedule_v1_2025-02-10.docx",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/roof_inspection_report_alder_court.pdf",
+      "format": "pdf_scan",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "48f09daf935e31fbc1c2f578e3fb730bb3739448378f22ea902e5d9935835ae7",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "maintenance/shift_log_2025-12.txt",
+      "format": "txt",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "31d9318953620a2d853dc54c20bd738b291676951fbaf556eeeac402d97c1ff7",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/tool_inventory_notes.txt",
+      "format": "txt",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "8bdfccd20d728b78b39e2d45bd61389a190e3b96add9b2c7a5bf7a6cb1423368",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/winterization_checklist.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "7a9a82ee9a87cca5e98a5d48965888c3ba79e0496d16a8ffa25a4edab5af6f51",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/winterization_checklist_copy.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "7a9a82ee9a87cca5e98a5d48965888c3ba79e0496d16a8ffa25a4edab5af6f51",
+      "supersedes": null,
+      "is_duplicate": true,
+      "duplicate_of": "maintenance/winterization_checklist.docx",
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/work_order_log_2025_q4.xlsx",
+      "format": "xlsx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "44940f5a90b37ecc8ce14b119e69c93d7dd92d51b441db41933dbeb02bd47119",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "maintenance/work_order_procedure.docx",
+      "format": "docx",
+      "group": "maintenance",
+      "allowed_groups": [
+        "managers",
+        "maintenance"
+      ],
+      "content_sha256": "6dafa28f963b8bea18d0631c7ef5b16230b64699c73376b62c7bdda91b7cdd73",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/emergency_contact_procedures.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "fc968099e4f73321f36b830af33c8d1ec91955ac606f49a55148f436d41af152",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/epa_lead_disclosure_lessor_form.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "abf50bc2bd2dac206f3354e1d5980eb9b769d06cf466e64fb1f17a053d8a3022",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/epa_mold_moisture_guide.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "738e541ab270d2eb15d9430f5bce3d21fe5f8225e62699ad46156759fe3f46a6",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/epa_protect_your_family_from_lead.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "ab606a293bbbb2c4a4abe95f3471bf9d325c2c7a7fd5f336aef120ffe4c6567c",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/key_and_fob_policy.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "a992a39c9eaec39f36da0195d3039f9dfcce8ac7c954018a6a859540eca19587",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/late_fee_policy_v1_2025-01-01.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "18a5b696d6b4c164c3e3c423cc3c8b8832867c32a4696eb26e21bd0b5a8be0ac",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/late_fee_policy_v2_2026-01-01.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "bc44095516ab810069ae80fe9ecc96626829091b10819c2d1ce3115ac6724bb7",
+      "supersedes": "policies/late_fee_policy_v1_2025-01-01.pdf",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/noise_and_quiet_hours_policy.docx",
+      "format": "docx",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "2a71c5392571f9789cb73580114f6154a933864fe7906f0ba66501f2dee5eed3",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/office_closure_dates_2026.txt",
+      "format": "txt",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "26138bfb881a025175b049d71764e1e996ad1d637abdeedfa56df686fd4035d5",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/package_and_mailroom_policy.docx",
+      "format": "docx",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "9abc1368f40fd24be35e0d505ee50398536c2740c221f0d6c43c56ab87cbdcc2",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/pet_policy_v1_2025-03-01.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "5c6f17804d14209cb655ecf46c15a6aac4b5090496dcbedd46ac0e9be7de240c",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/pet_policy_v2_2026-01-15.pdf",
+      "format": "pdf_text",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "c7d476d145789edd8e921abe85af0ba9b6d0e26baa6595fcbba4f94a09f1a495",
+      "supersedes": "policies/pet_policy_v1_2025-03-01.pdf",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/smoking_policy.docx",
+      "format": "docx",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "4e016ffdbe46248802dd0df223ca4a6c5ea5a35b0658dde5f6d16184965466d6",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/smoking_policy_copy.docx",
+      "format": "docx",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "4e016ffdbe46248802dd0df223ca4a6c5ea5a35b0658dde5f6d16184965466d6",
+      "supersedes": null,
+      "is_duplicate": true,
+      "duplicate_of": "policies/smoking_policy.docx",
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/staff_time_off_policy.docx",
+      "format": "docx",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "a03e39ad723344c661852ea3e15a43bce4ec2d3b2244e3ce6afbeb54c0cd5ccc",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "policies/trash_and_recycling_schedule.txt",
+      "format": "txt",
+      "group": "all_staff",
+      "allowed_groups": [
+        "managers",
+        "leasing",
+        "maintenance"
+      ],
+      "content_sha256": "8dfa554199b25944ec0ff2709b5c4477fd5d407825b9fd208b392d2c64250218",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/bid_comparison_elevator_2026.xlsx",
+      "format": "xlsx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "03110b2868331cf0ba1a4d0deb09db0ad5414d4442dcc766a914325492984d47",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/boiler_quote_acceptance.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "12e2e69a97892f864d9fec715747357ca85245ef2434aa0d7cdb63a3b8b8ebe2",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/boiler_service_quote_v1_2025-09-12.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "0bfbd97986d9a03873af239565ae467d338f2210ac022ae05c559cd7fa816740",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/boiler_service_quote_v2_2025-11-03.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "9136814c48b7b51dc8cf4d9923b2c7e666c4a51737c8b946de7b1be7e1ffd688",
+      "supersedes": "vendors/boiler_service_quote_v1_2025-09-12.pdf",
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/cleaning_contract_signature_page.pdf",
+      "format": "pdf_scan",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "90fa891326da23ae963e17a1cf0bfea43dc73e6e7bd61cbd8ca8e95dfa07fd9f",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "vendors/delivery_receipt_boiler_parts.pdf",
+      "format": "pdf_scan",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "67b43e0e8167afd0ff098b2a3d89e8fe8ddf75d103b05d1717aaa1b1860991fe",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": true
+    },
+    {
+      "rel_path": "vendors/elevator_bid_2026.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "ad610ad87ddb47b29b3db3283f0b6344d53ff2b40a488a1698095336b80fbba0",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/elevator_bid_clarification.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "07b158d9fa7f05ee72c3fe3c990ae9a93b200912218190e9c62d4d6b2badcdc8",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/landscaping_renewal_2026.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "a2b0842a17b1a2ede44474dc37b0b19668a6b9b8c6918e8b18046bb585442af4",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/pest_control_schedule_change.eml",
+      "format": "eml",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "e7ab606c2e74c86a78744feaf2aa33a63fa63fc020780095e3a4e3a9f07e4d46",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/roof_replacement_bid_cedar_point.pdf",
+      "format": "pdf_text",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "dd8b70bb88f2cf97ddbbc43fe1816631b85dcdcc0b31522ac18bf313002cde45",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/vendor_contract_register.xlsx",
+      "format": "xlsx",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "9b63ddffc254aec989b256cc5fbd55219c0fe402eaad41e52a832073ce98313d",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": false,
+      "scanned": false
+    },
+    {
+      "rel_path": "vendors/vendor_tax_form_wrenfield.pdf",
+      "format": "pdf_scan",
+      "group": "managers",
+      "allowed_groups": [
+        "managers"
+      ],
+      "content_sha256": "01096d32241af4e0486ec02ec4b5d9aecffaab056cf0459080391826fd211d36",
+      "supersedes": null,
+      "is_duplicate": false,
+      "duplicate_of": null,
+      "has_pii": true,
+      "scanned": true
+    }
+  ]
+}

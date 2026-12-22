@@ -31,6 +31,21 @@ ForClaudeCode/
 htmlcov/
 .coverage
 
+# Field deployment: local vector store and the generated corpus
+field/.chroma_local/
+field/corpus/files/
+
+# Field server deploy: secret env files, the realm with the real host name,
+# and the corpus and reports that the ingest container writes
+.env.field
+.env.doctor
+field/deploy/keycloak/.rendered/
+field_data/
+
+# Field demo: the fallback recording stays outside git
+field/demo/*.mp4
+field/demo/*.mov
+
 # Frontend build artifacts
 web/node_modules/
 web/dist/
