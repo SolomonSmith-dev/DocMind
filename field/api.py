@@ -37,4 +37,13 @@ def ingest_report(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No ingest report found"
         )
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # half-written during a re-ingest, or damaged
+        report = None
+    if not isinstance(report, dict):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The ingest report is not readable. Try again after the ingest.",
+        )
+    return report

@@ -139,7 +139,8 @@ export interface AskResult {
 // HTTP 401, 403 and 503 are failures of the system, not of the question: they start with "FAIL: ".
 async function failure(res: Response, fallback: string): Promise<Error> {
   const err = await res.json().catch(() => ({}));
-  const message = err.detail ?? `${fallback} (${res.status})`;
+  // A 422 carries a list in `detail`, which would show as "[object Object]".
+  const message = typeof err.detail === "string" ? err.detail : `${fallback} (${res.status})`;
   return new Error([401, 403, 503].includes(res.status) ? `FAIL: ${message}` : message);
 }
 

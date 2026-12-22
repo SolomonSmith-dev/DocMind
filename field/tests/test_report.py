@@ -268,6 +268,14 @@ def test_ingest_report_endpoint_requires_auth_and_only_mounts_in_field_mode(
     missing = client.get(URL, headers=_bearer(mock_jwks_server, ["managers"]))
     assert missing.status_code == 404
 
+    # Half-written during a re-ingest, or not a JSON object: 503, not a crash.
+    damaged = tmp_path / "damaged.json"
+    for body in ('{"run_id": "2026', "[]"):
+        damaged.write_text(body, encoding="utf-8")
+        settings.ingest_report_path = str(damaged)
+        resp = client.get(URL, headers=_bearer(mock_jwks_server, ["managers"]))
+        assert resp.status_code == 503, body
+
     # Field mode off: the route does not exist, even for a signed-in user.
     monkeypatch.setenv("DOCMIND_FIELD_MODE", "false")
     app = create_app()

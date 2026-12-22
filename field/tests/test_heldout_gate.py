@@ -176,6 +176,23 @@ def test_check_heldout_once_fails_on_second_run_hidden_by_an_ours_merge(
     assert code == 1 and out.startswith("FAIL: 1 commits after the held-out commit")
 
 
+def test_check_heldout_once_fails_on_merge_commit_that_edits_frozen_files(
+    heldout_repo, capsys
+):
+    # Review round 2: the tuning and the second run are inside the merge
+    # commit itself, so no non-merge commit shows them.
+    repo = heldout_repo
+    _git(repo, "checkout", "-q", "t12")
+    _commit(repo, "deploy", {"Dockerfile": "FROM scratch\n"})
+    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "main")
+    second = _heldout_files('{"split": "heldout", "run": 2}\n')
+    _commit(repo, "merge main", {"src/docmind/core/chat.py": "CHAT = 2\n", **second})
+    code, out = _check(repo, capsys)
+    assert code == 1 and out.count("\n") == 1
+    assert out.startswith("FAIL: 3 frozen paths differ between the held-out commit")
+    assert "src/docmind/core/chat.py" in out and HELDOUT_JSON in out
+
+
 # --- the sample results for T14a and T15 --------------------------------------
 
 

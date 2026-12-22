@@ -29,9 +29,6 @@ from docmind.core.chat import UNIFORM_REFUSAL_TEXT
 DEFAULT_BASE_URL = "http://api:8000"
 DEFAULT_CHROMA_URL = "http://chromadb:8000"
 DEFAULT_KEYCLOAK_URL = "http://keycloak:8080/auth/realms/harbor-ridge"
-DEFAULT_TOKEN_URL = (
-    "http://keycloak:8080/auth/realms/harbor-ridge/protocol/openid-connect/token"
-)
 DEFAULT_PROBE_QUESTION = (
     "What is the total annual contract price in the elevator vendor bid?"
 )
@@ -148,7 +145,9 @@ def check_ingest_age(report_path: str, max_age_days: int) -> CheckResult:
     return age_days <= max_age_days, detail
 
 
-def check_acl_smoke_deny(base_url: str, timeout: float) -> CheckResult:
+def check_acl_smoke_deny(
+    base_url: str, keycloak_url: str, timeout: float
+) -> CheckResult:
     """Ask a managers-only question as a leasing user. The only good answer is
     the uniform refusal. The answer text is never printed."""
     missing = [name for name in SECRET_VARS if not _env(name)]
@@ -165,7 +164,10 @@ def check_acl_smoke_deny(base_url: str, timeout: float) -> CheckResult:
     ).encode()
     status, raw = _http(
         "POST",
-        _env("DOCMIND_DOCTOR_TOKEN_URL", DEFAULT_TOKEN_URL),
+        _env(
+            "DOCMIND_DOCTOR_TOKEN_URL",
+            f"{keycloak_url.rstrip('/')}/protocol/openid-connect/token",
+        ),
         timeout=timeout,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         body=form,
@@ -284,7 +286,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "ingest_age",
             lambda: check_ingest_age(report_path, args.max_ingest_age_days),
         ),
-        ("acl_smoke_deny", lambda: check_acl_smoke_deny(args.base_url, t)),
+        (
+            "acl_smoke_deny",
+            lambda: check_acl_smoke_deny(args.base_url, args.keycloak_url, t),
+        ),
         ("disk_free", lambda: check_disk_free(disk_path, args.min_disk_free_gb)),
     ]
     results = [_run(name, check) for name, check in checks]

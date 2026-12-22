@@ -21,6 +21,13 @@ COPY field/ field/
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install --no-cache-dir ".[ocr]"
 
+# Not root: this container parses files and writes to the host folder
+# ./field_data, which must be writable by uid 1000.
+RUN useradd --create-home --uid 1000 docmind \
+    && mkdir -p .cache \
+    && chown docmind .cache
+USER docmind
+
 ENV HF_HOME=/app/.cache/huggingface
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 ENV HF_HUB_OFFLINE=1 \

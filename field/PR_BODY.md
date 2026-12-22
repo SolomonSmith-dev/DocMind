@@ -41,9 +41,12 @@ One line for each ticket. The code is under `field/`, plus 11 seams in the core.
 | T13 | `8f3d57f` | `field-doctor` (6 checks) and the handover pack. |
 | T14a | `09c9b5b` | Managers-only ingest report route and the static eval report. |
 | T14b | `9b0e226` | Field UI: role chip, neutral refusal, locator labels, ingest report tab. |
-| T15 | this commit | README section, drift gate, demo script, this text. |
+| T15 | `57e27ce`, `7752848` | README section, drift gate, demo script, this text. Clean-clone fixes to the README. |
 
-Two review fixes are also on the branch: `03ad312` (the held-out gate counts side branches) and `99eddfc` (no upload route with the Anthropic backend).
+Review fixes on the branch:
+
+- Round 1: `03ad312` (the held-out gate counts side branches) and `99eddfc` (no upload route with the Anthropic backend).
+- Round 2, one commit after T15: the held-out gate now fails when a merge commit edits a frozen file; the field `api` and `ingest` containers run as user 1000, not as root; the ingest report route answers 503 for a damaged report file; `field-doctor --keycloak-url` also moves the token request; a `sudo` form of the health check; a 422 error shows text in the web app.
 
 ## Results
 
@@ -86,19 +89,21 @@ The final dev run has one fault that is not fixed: the deny row q26 was not refu
 
 Local, on the Mac mini, Python 3.14.9, 2026-12-21:
 
-- `pytest -q`: `236 passed, 2 deselected in 35.95s`. The 2 deselected tests have the `heldout` mark. They ran one time for T11.
+- `pytest -q`: `238 passed, 2 deselected in 38.08s`. The 2 deselected tests have the `heldout` mark. They ran one time for T11.
 - `pytest -q tests`: `127 passed in 16.89s`. This is the suite from before the branch. No test file under `tests/` changed.
 - `python field/eval/check_heldout_once.py`: `HELDOUT_ONCE_OK sha256=92143298f95bf284ef62078e86494cd666e8dbcb16aef3bb92ee86888d4b190b`
 - `python field/eval/check_readme_drift.py`: `README_DRIFT_OK`
 - `ruff check src tests evals field`: `All checks passed!`
 - `ruff format --check src tests evals field`: `90 files already formatted`
-- Playwright, on commit `9b0e226`: `9 passed (4.9s)`. The two field specs hold 9 tests with a mocked API: `web/e2e/field-auth.spec.ts` (4, from T7b) and `web/e2e/field-ui.spec.ts` (5, from T14b). CI does not run Playwright, and T15 changed no web file.
+- Playwright, with the round 2 fixes: `9 passed (5.0s)`. The two field specs hold 9 tests with a mocked API: `web/e2e/field-auth.spec.ts` (4, from T7b) and `web/e2e/field-ui.spec.ts` (5, from T14b). CI does not run Playwright.
+- Clean clone of `57e27ce` on Python 3.14.10: each README step gave its expected line, and the dev eval command printed `FIELD_OK`. Not checked on Python 3.11.
 
 CI runs 4 jobs on this pull request: `lint`, `test`, `heldout-once` and `security`. T15 changes the `test` job in 2 places: the checkout gets the full git history, and one step runs `check_readme_drift.py`.
 
 ## Not verified
 
 - Nothing has run on the home server. The deploy, the web image rebuild, the doctor drills and the cold-start rehearsal are steps in `field/SOLOMON.md` (blocks 6, 7 and 8).
+- No Docker image was built. The non-root user in the two images (round 2) is edited and has static tests only.
 - No paid Anthropic call was made. That backend is tested with a fake `anthropic` module.
 - There is no `.env.field.example` file. The keys are listed in `field/SOLOMON.md`, block 6.
 - No demo take is recorded, and the demo script is not timed.
@@ -110,7 +115,9 @@ CI runs 4 jobs on this pull request: `lint`, `test`, `heldout-once` and `securit
 
 See [`field/handover/known-limits.md`](field/handover/known-limits.md).
 
-10 code findings from review round 1 are not fixed. Each one is in a file that the held-out gate freezes. A commit that changes a frozen file makes the gate fail, so they are listed and not fixed.
+10 code findings from review round 1 are not fixed. Each one is in a file that the held-out gate freezes. A commit that changes a frozen file makes the gate fail, so they are listed and not fixed. Solomon decided this on 2026-12-21: the files stay frozen.
+
+3 minor findings from review round 2 are listed there too: a local redirect address in the realm, no message for a sign-in with no group, and root in the default compose file (as on `main`).
 
 XLSX is the weak format: 1 of 3 held-out answers is correct. Refusal precision passes with no margin.
 

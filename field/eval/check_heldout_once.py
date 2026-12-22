@@ -10,7 +10,8 @@ The check passes only when all three hold:
 1. The SHA-256 of ``field/eval/results/heldout.json`` is the digest in
    ``field/eval/heldout.sha256``.
 2. ``heldout.json`` is in exactly 1 commit.
-3. No commit after that one changes a path in ``FROZEN_PATHS``.
+3. No commit after that one changes a path in ``FROZEN_PATHS``, and each
+   frozen path at ``HEAD`` equals the one in the held-out commit.
 
 It prints ``HELDOUT_ONCE_OK sha256=<64-hex>`` and exits 0, or prints one
 ``FAIL:`` line for each cause and exits 1. It needs the full git history
@@ -75,9 +76,8 @@ def check(root: Path) -> tuple[str | None, list[str]]:
     try:
         # --full-history: a second run on a side branch counts, even when a
         # merge keeps only one side. --no-merges: a merge that only brings the
-        # file in (a pull request merge) is not a second run.
-        # shortcut: a merge commit that itself edits a frozen file is not
-        # seen; review merge commits by hand.
+        # file in (a pull request merge) is not a second run. A merge commit
+        # that itself edits a frozen file is caught by the diff below.
         every = ("--full-history", "--no-merges")
         commits = _git(root, "log", "--format=%H", *every, "--", HELDOUT_JSON).split()
         if len(commits) != 1:
@@ -104,6 +104,16 @@ def check(root: Path) -> tuple[str | None, list[str]]:
                     " change a frozen path (git log"
                     f" {held[:7]}..HEAD -- <FROZEN_PATHS> lists them)"
                 )
+            else:
+                differ = _git(
+                    root, "diff", "--name-only", held, "HEAD", "--", *FROZEN_PATHS
+                ).split()
+                if differ:
+                    problems.append(
+                        f"{len(differ)} frozen paths differ between the held-out"
+                        f" commit {held[:7]} and HEAD, changed by a merge commit:"
+                        f" {', '.join(differ)}"
+                    )
     except (OSError, RuntimeError, ValueError) as exc:
         problems.append(f"cannot read the git history: {exc}")
     return digest, problems

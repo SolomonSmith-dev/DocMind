@@ -7,7 +7,7 @@ This runbook has 7 operator steps: start, stop, backup, restore, add a user, re-
 - Run each command on the server, from the repo root, in the same terminal window.
 - Each `docker compose` command has `--env-file .env.field`. Keep it. Without it the host name and the model address are empty and compose stops.
 - Never add `-v` to `docker compose down`. That deletes the document index and the Keycloak users.
-- If `docker` needs `sudo` on your server, put `sudo` before each `docker` command and before each `sh field/deploy/...` command.
+- If `docker` needs `sudo` on your server, put `sudo` before each `docker` command and before each `sh field/deploy/...` command. The health check has its own `sudo` form (below).
 - If a result is not the one under "Expect", stop. Run the health check (below) and read the table at the end.
 - Never paste a password into a chat, an email or a ticket.
 
@@ -18,6 +18,8 @@ This runbook has 7 operator steps: start, stop, backup, restore, add a user, re-
 3. The file `.env.field` in the repo root. It holds these 7 keys: `TAILSCALE_FQDN`, `MAC_MINI_TAILSCALE_IP`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `HARBOR_RIDGE_MAYA_PASSWORD`, `HARBOR_RIDGE_DEVON_PASSWORD`, `HARBOR_RIDGE_CARLOS_PASSWORD`.
 4. The file `.env.doctor` in the repo root. It holds 2 keys: `DOCMIND_DOCTOR_CLIENT_SECRET` and `DOCMIND_DOCTOR_PROBE_PASSWORD`. The probe password must equal `HARBOR_RIDGE_DEVON_PASSWORD`.
 5. The model host (the Mac mini) must be on the tailnet, and Ollama there must have the model `qwen3:14b`. The runbook does not install it. No other model was tested. The health check shows the line `model_host` and says if the model is missing.
+
+6. The folder `field_data` in the repo root. Make it with `mkdir -p field_data`. The `api` and `ingest` containers run as user 1000, not as root, and `ingest` writes to this folder. Check your user number with `id -u`. If it does not print `1000`, run `sudo chown 1000:1000 field_data`.
 
 The values for the keys are in `field/SOLOMON.md`, section 6, in the table before "Before you start". Git ignores both files. Do not commit them.
 
@@ -30,6 +32,12 @@ The steps use this command. It starts one short container on the stack network, 
 ```
 
 Expect: 6 lines that start with `PASS`, then the line `field-doctor: all checks passed`.
+
+If `docker` needs `sudo`, use this form. Plain `sudo` before `docker` drops the two secrets, and the line `acl_smoke_deny` then fails with `not set`.
+
+```
+sudo sh -c 'set -a && . ./.env.doctor && set +a && docker compose -f docker-compose.field.yml --env-file .env.field run --rm --no-deps -e DOCMIND_DOCTOR_CLIENT_SECRET -e DOCMIND_DOCTOR_PROBE_PASSWORD api field-doctor'
+```
 
 To see the exit code, run this right after it:
 

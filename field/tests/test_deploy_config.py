@@ -208,6 +208,24 @@ def test_dockerfile_uses_cpu_index_url_and_copies_field_before_install():
     assert "RUN npm ci" in web
 
 
+def test_field_api_and_ingest_do_not_run_as_root(services):
+    # Review round 2. Both images hold the user docmind with uid 1000.
+    for rel in ("Dockerfile", INGEST_DOCKERFILE):
+        assert "RUN useradd --create-home --uid 1000 docmind \\" in _rules(rel)
+    # The api image has no USER line: the default compose file writes uploads
+    # to a host folder as root, as on main. The field compose file sets the user.
+    assert not [rule for rule in _rules("Dockerfile") if rule.startswith("USER")]
+    assert services["api"]["user"] == "docmind"
+    # The ingest image switches before it stores the model, so the user owns it.
+    ingest = _rules(INGEST_DOCKERFILE)
+    model = next(i for i, rule in enumerate(ingest) if "SentenceTransformer(" in rule)
+    assert ingest.index("USER docmind") < model
+    # The ingest user writes to ./field_data, so both guides make it first.
+    for rel in ("field/SOLOMON.md", "field/handover/RUNBOOK.md"):
+        assert "`mkdir -p field_data`" in _text(rel)
+        assert "`sudo chown 1000:1000 field_data`" in _text(rel)
+
+
 def test_dockerfile_ingest_installs_ocr_system_packages():
     # F2: ocrmypdf needs the ghostscript binary and the English tesseract data.
     code = "\n".join(_rules(INGEST_DOCKERFILE))

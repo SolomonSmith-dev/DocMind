@@ -116,7 +116,7 @@ Rules for the whole block:
 - Do the steps in order. If a result is not the one under "Expect", stop and tell the build lead.
 - Each `docker compose` command has `--env-file .env.field`. Keep it. Without it the host name and the model address are empty.
 - Do not add `-v` to `down`. That deletes the document index and the Keycloak users.
-- If `docker` needs `sudo` on the server, put `sudo` before each `docker` command and before each `sh field/deploy/...` command.
+- If `docker` needs `sudo` on the server, put `sudo` before each `docker` command and before each `sh field/deploy/...` command. The doctor command of block 7 is the exception: plain `sudo` drops its two secrets. Use the `sudo sh -c` form from `field/handover/RUNBOOK.md`, section "The health check".
 
 The values for the two secret files (steps 6 and 7). Use letters, digits, dots and hyphens only. Do not use spaces, quotes or `$`.
 
@@ -148,6 +148,8 @@ The two secret files:
 9. Run `chmod 400 .env.doctor`. Expect: no output. Git ignores both files. Do not commit them.
 
 Start the stack:
+
+First make the data folder: run `mkdir -p field_data`. Expect: no output. The `api` and `ingest` containers run as user 1000, not as root, and `ingest` writes to this folder. Then run `id -u`. If it does not print `1000`, run `sudo chown 1000:1000 field_data`.
 
 10. Run `sh field/deploy/keycloak/render-realm.sh`. Expect: a line that starts with `render-realm: wrote`.
 11. Run `docker compose -f docker-compose.field.yml --env-file .env.field pull chromadb keycloak`. Expect: both images are pulled. This confirms the tags `chromadb/chroma:1.5.9` and `quay.io/keycloak/keycloak:26.8.4`. A `manifest unknown` or `not found` error means that a tag is wrong.

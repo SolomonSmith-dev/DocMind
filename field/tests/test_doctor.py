@@ -197,6 +197,14 @@ def test_doctor_keycloak_check_never_follows_discovery_urls(net, capsys):
     assert f"{base}/protocol/openid-connect/certs" in urls
     assert not any("public.example.test" in url for url in urls)
 
+    # --keycloak-url moves the token request too (review round 2).
+    net.calls.clear()
+    other = "http://kc-alt:8080/auth/realms/harbor-ridge"
+    assert doctor.main(["--json", "--keycloak-url", other]) == 0
+    urls = [url for _, url, _, _ in net.calls]
+    assert f"{other}/protocol/openid-connect/token" in urls
+    assert not any("keycloak:8080" in url for url in urls)
+
 
 def test_doctor_never_writes_a_token_secret_or_password(net, monkeypatch, capsys):
     secrets = (CLIENT_SECRET, PROBE_PASSWORD, TOKEN)
