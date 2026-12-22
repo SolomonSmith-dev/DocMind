@@ -1,0 +1,334 @@
+"""T12: static checks of the field deploy files. No Docker daemon is needed."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tomllib
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "field" / "deploy" / "keycloak"
+COMPOSE = "docker-compose.field.yml"
+INGEST_DOCKERFILE = "field/deploy/Dockerfile.ingest"
+# Design Part 1 Section 7: the mem_limit of each standing service, in MB.
+STANDING = {"web": 128, "api": 1536, "chromadb": 768, "keycloak": 1024}
+EXACT_TAG = re.compile(r":\d+\.\d+\.\d+(-[a-z]+)?$")
+API_ENV = {
+    "DOCMIND_FIELD_MODE": "true",
+    "DOCMIND_CHROMA_HOST": "chromadb",
+    "DOCMIND_CHROMA_PORT": "8000",
+    "DOCMIND_CHROMA_PERSIST_DIR": "",
+    "DOCMIND_INGEST_REPORT_PATH": "/app/field_data/ingest-report.json",
+    "DOCMIND_CORPUS_MANIFEST_PATH": "/app/field_data/manifest.json",
+    "DOCMIND_OIDC_ISSUER_URL": "https://${TAILSCALE_FQDN}/auth/realms/harbor-ridge",
+    "DOCMIND_OIDC_JWKS_URL": (
+        "http://keycloak:8080/auth/realms/harbor-ridge/protocol/openid-connect/certs"
+    ),
+    "DOCMIND_OIDC_AUDIENCE": "docmind-api",
+    "DOCMIND_OIDC_CLIENT_ID": "docmind-web",
+    "DOCMIND_OIDC_REDIRECT_PATH": "/oidc/callback",
+    "DOCMIND_ENABLE_RERANK": "false",
+    "DOCMIND_OLLAMA_BASE_URL": "http://${MAC_MINI_TAILSCALE_IP}:11434",
+    "DOCMIND_OLLAMA_MODEL": "qwen3:14b",
+    "DOCMIND_CORS_ORIGINS": '["https://${TAILSCALE_FQDN}"]',
+}
+
+
+def _text(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def _rules(rel: str) -> list[str]:
+    """The lines of a file that are not blank and not a comment."""
+    lines = (line.strip() for line in _text(rel).splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def _plain(value: str) -> str:
+    """Turn ``${NAME:?message}`` into ``${NAME}``."""
+    return re.sub(r"\$\{(\w+):\?[^}]*\}", r"${\1}", value)
+
+
+@pytest.fixture(scope="module")
+def services() -> dict:
+    return yaml.safe_load(_text(COMPOSE))["services"]
+
+
+def test_compose_field_pins_all_images_and_exposes_only_loopback_web(services):
+    images = [service["image"] for service in services.values() if "image" in service]
+    for dockerfile in ("Dockerfile", "web/Dockerfile", INGEST_DOCKERFILE):
+        images += re.findall(r"^FROM (\S+)", _text(dockerfile), re.MULTILINE)
+    assert len(images) == 6
+    for image in images:
+        assert EXACT_TAG.search(image), f"{image} has no exact version tag"
+
+    dependencies = tomllib.loads(_text("pyproject.toml"))["project"]["dependencies"]
+    client_pin = next(d for d in dependencies if d.startswith("chromadb=="))
+    server_tag = services["chromadb"]["image"].split(":")[1]
+    assert server_tag == client_pin.split("==")[1]
+
+    ports = {name: s["ports"] for name, s in services.items() if "ports" in s}
+    assert ports == {"web": ["127.0.0.1:8080:80"]}
+    assert "0.0.0.0" not in _text(COMPOSE)
+
+
+def test_compose_field_omits_ollama_and_uses_chroma_v2_heartbeat(services):
+    assert set(services) == {*STANDING, "ingest"}
+    assert "ollama/ollama" not in _text(COMPOSE)
+
+    probes = {
+        "chromadb": ("/dev/tcp/127.0.0.1/8000", "GET /api/v2/heartbeat "),
+        # The management port takes the /auth prefix of --http-relative-path.
+        "keycloak": ("/dev/tcp/127.0.0.1/9000", "GET /auth/health/ready "),
+    }
+    for name, (socket, request) in probes.items():
+        test = services[name]["healthcheck"]["test"]
+        assert test[:3] == ["CMD", "bash", "-c"]
+        assert socket in test[3]
+        assert request in test[3]
+        # A single "$" is filled in by Compose, and the probe then tests nothing.
+        assert "$" not in test[3].replace("$$status", "")
+    # Chroma 1.x keeps its data in /data. Another path loses it on "down".
+    assert services["chromadb"]["volumes"] == ["chroma_data:/data"]
+
+
+def test_compose_field_sets_http_enabled_bootstrap_admin_and_nonsecret_api_env_vars(
+    services,
+):
+    keycloak = services["keycloak"]
+    for flag in (
+        "start",
+        "--import-realm",
+        "--http-enabled=true",
+        "--http-relative-path=/auth",
+        "--proxy-headers=xforwarded",
+        "--hostname=https://${TAILSCALE_FQDN}/auth",
+    ):
+        assert flag in keycloak["command"]
+    keycloak_env = {k: _plain(v) for k, v in keycloak["environment"].items()}
+    assert keycloak_env == {
+        "KC_BOOTSTRAP_ADMIN_USERNAME": "${KC_BOOTSTRAP_ADMIN_USERNAME}",
+        "KC_BOOTSTRAP_ADMIN_PASSWORD": "${KC_BOOTSTRAP_ADMIN_PASSWORD}",
+        "KC_DB": "dev-file",
+        "KC_HEALTH_ENABLED": "true",
+        "JAVA_OPTS_APPEND": "-Xms256m -Xmx512m -XX:MaxMetaspaceSize=192m",
+    }
+    assert keycloak["volumes"] == [
+        "keycloak_data:/opt/keycloak/data",
+        "./field/deploy/keycloak/.rendered/harbor-ridge-realm.json"
+        ":/opt/keycloak/data/import/harbor-ridge-realm.json:ro",
+    ]
+
+    api_env = services["api"]["environment"]
+    assert {k: _plain(v) for k, v in api_env.items()} == API_ENV
+    secret = re.compile("PASSWORD|SECRET|DOCTOR|KC_|API_KEY")
+    assert not [k for k, v in api_env.items() if secret.search(k + v)]
+    # Without --env-file the two host values are empty, so both are required.
+    assert "${TAILSCALE_FQDN:?" in api_env["DOCMIND_OIDC_ISSUER_URL"]
+    assert "${MAC_MINI_TAILSCALE_IP:?" in api_env["DOCMIND_OLLAMA_BASE_URL"]
+
+
+def test_compose_field_defines_ingest_profile_and_nginx_read_timeout(services):
+    ingest = services["ingest"]
+    assert ingest["profiles"] == ["ingest"]
+    assert ingest["build"] == {"context": ".", "dockerfile": INGEST_DOCKERFILE}
+    # Writable: the corpus is built inside this container, not on the host.
+    assert ingest["volumes"] == ["./field_data:/out"]
+    assert services["api"]["volumes"] == ["./field_data:/app/field_data:ro"]
+
+    nginx = _text("field/deploy/nginx.field.conf")
+    api_block = re.search(r"location /api/ \{(.*?)\}", nginx, re.DOTALL).group(1)
+    assert "proxy_read_timeout 120s;" in api_block
+
+
+def test_compose_field_mounts_field_nginx_leaving_default_nginx_intact(services):
+    mount = "./field/deploy/nginx.field.conf:/etc/nginx/conf.d/default.conf:ro"
+    assert services["web"]["volumes"] == [mount]
+
+    field_conf = _text("field/deploy/nginx.field.conf")
+    for line in (
+        "try_files $uri $uri/ /index.html;",
+        "proxy_pass http://keycloak:8080/auth/;",
+        "proxy_set_header X-Forwarded-Proto https;",
+        "proxy_set_header X-Forwarded-Host $host;",
+        "proxy_buffer_size 128k;",
+        "proxy_buffers 4 256k;",
+    ):
+        assert line in field_conf
+    assert field_conf.count("proxy_pass http://api:8000;") == 2  # /api/ and /health
+
+    # The default files still start with no Keycloak.
+    assert "keycloak" not in _text("web/nginx.conf")
+    assert "keycloak" not in _text("docker-compose.yml")
+    assert "COPY nginx.conf /etc/nginx/conf.d/default.conf" in _text("web/Dockerfile")
+
+
+def test_compose_field_memory_limits_under_ceiling(services):
+    limits = {
+        name: int(service["mem_limit"].removesuffix("m"))
+        for name, service in services.items()
+    }
+    assert {name: limits[name] for name in STANDING} == STANDING
+    assert limits["ingest"] == 1536
+    # 700 MB is the design estimate for Debian, Docker and Tailscale.
+    assert 700 + sum(limits[name] for name in STANDING) < 5500
+
+
+def test_dockerfile_uses_cpu_index_url_and_copies_field_before_install():
+    for rel in ("Dockerfile", INGEST_DOCKERFILE):
+        code = "\n".join(_rules(rel))
+        assert "--index-url https://download.pytorch.org/whl/cpu torch" in code
+        assert "--extra-index-url" not in code
+        assert code.count("pip install") == 2  # torch, then the project
+        for copy in ("COPY pyproject.toml .", "COPY src/ src/", "COPY field/ field/"):
+            assert -1 < code.find(copy) < code.index("pip install")
+        for setting in (
+            "HF_HOME=/app/.cache/huggingface",
+            "HF_HUB_OFFLINE=1",
+            "TRANSFORMERS_OFFLINE=1",
+            "SentenceTransformer('all-MiniLM-L6-v2')",
+        ):
+            assert setting in code
+
+    api = "\n".join(_rules("Dockerfile"))
+    assert re.search(r"pip install --no-cache-dir \.$", api, re.MULTILINE)
+    assert not re.search(r"\[(ocr|anthropic|dev)\]", api)
+    assert "tesseract" not in api
+    assert "ghostscript" not in api
+    assert '"--workers", "1"' in api
+    assert 'pip install --no-cache-dir ".[ocr]"' in _text(INGEST_DOCKERFILE)
+
+    web = _text("web/Dockerfile")
+    assert "COPY package.json package-lock.json ./" in web
+    assert "RUN npm ci" in web
+
+
+def test_dockerfile_ingest_installs_ocr_system_packages():
+    # F2: ocrmypdf needs the ghostscript binary and the English tesseract data.
+    code = "\n".join(_rules(INGEST_DOCKERFILE))
+    packages = re.search(r"apt-get install(.*?)&&", code, re.DOTALL).group(1).split()
+    for package in ("libmagic1", "tesseract-ocr", "tesseract-ocr-eng", "ghostscript"):
+        assert package in packages
+
+
+def test_every_field_compose_command_passes_env_file():
+    # F1: without --env-file, Compose fills the host name and the model address
+    # with empty strings.
+    env_file = re.compile(r'--env-file (\.env\.field|"\$env_field")(\s|$)')
+    for rel in (
+        "field/SOLOMON.md",
+        "field/deploy/keycloak/bootstrap-credentials.sh",
+        COMPOSE,
+    ):
+        commands = [
+            line
+            for line in _text(rel).splitlines()
+            if "docker compose" in line and "docker-compose.field.yml" in line
+        ]
+        assert commands, f"{rel} has no field compose command"
+        for command in commands:
+            assert env_file.search(command), f"{rel}: {command}"
+
+
+def test_solomon_builds_the_corpus_inside_the_ingest_container():
+    # F4: the server has no Python packages for make_corpus.py.
+    solomon = _text("field/SOLOMON.md")
+    run = "--profile ingest run --rm ingest "
+    assert (
+        run + "python /app/field/corpus/make_corpus.py --seed 42"
+        " --output-dir /out/files --vendored-dir /app/field/corpus/vendored"
+    ) in solomon
+    assert (
+        run + "field-ingest --corpus-dir /out/files --manifest /out/manifest.json"
+        " --rules /app/field/access-rules.yaml --report /out/ingest-report.json"
+        " --chroma-host chromadb --chroma-port 8000 --reset-collection"
+    ) in solomon
+    # The image must hold the 3 public PDFs that the generator reads.
+    assert not [rule for rule in _rules(".dockerignore") if "vendored" in rule]
+
+
+def test_ignore_files_keep_secrets_and_generated_data_out():
+    generated = ["field/deploy/keycloak/.rendered/", "field_data/"]
+    assert set(generated + [".env.field", ".env.doctor"]) <= set(_rules(".gitignore"))
+    assert set(
+        generated + ["**/.env*", ".git/", "field/corpus/files/", "field/.chroma_local/"]
+    ) <= set(_rules(".dockerignore"))
+
+
+def test_render_realm_replaces_every_placeholder(tmp_path):
+    # F10: the placeholder in the realm file is __TAILSCALE_FQDN__.
+    realm = _text("field/deploy/keycloak/harbor-ridge-realm.json")
+    assert realm.count("__TAILSCALE_FQDN__") == 3
+    assert "${TAILSCALE_FQDN}" not in realm
+    assert "/oidc/callback" in realm
+    assert "post.logout.redirect.uris" in realm
+
+    for name in ("render-realm.sh", "harbor-ridge-realm.json"):
+        shutil.copy(SCRIPTS / name, tmp_path / name)
+    env_file = tmp_path / "field.env"
+    command = ["sh", str(tmp_path / "render-realm.sh"), str(env_file)]
+
+    env_file.write_text("TAILSCALE_FQDN=field.example.test\n", encoding="utf-8")
+    subprocess.run(command, check=True, capture_output=True)
+    rendered = (tmp_path / ".rendered" / "harbor-ridge-realm.json").read_text()
+    assert rendered == realm.replace("__TAILSCALE_FQDN__", "field.example.test")
+    assert json.loads(rendered)["realm"] == "harbor-ridge"
+
+    # A value that is not a bare host name must not reach sed.
+    env_file.write_text("TAILSCALE_FQDN=https://field.example.test/\n")
+    assert subprocess.run(command, capture_output=True).returncode == 1
+
+
+def _bootstrap(folder: Path, probe_password: str) -> tuple[int, str, str]:
+    """Run bootstrap-credentials.sh with a fake docker. Return code, output, argv."""
+    (folder / "bin").mkdir(parents=True)
+    argv_log = folder / "docker-argv.log"
+    fake_docker = folder / "bin" / "docker"
+    fake_docker.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > '{argv_log}'\n")
+    fake_docker.chmod(0o755)
+    field_env = folder / "field.env"
+    field_env.write_text(
+        "HARBOR_RIDGE_MAYA_PASSWORD=dummy-maya\n"
+        "HARBOR_RIDGE_DEVON_PASSWORD=dummy-devon\n"
+        "HARBOR_RIDGE_CARLOS_PASSWORD=dummy-carlos\n"
+    )
+    doctor_env = folder / "doctor.env"
+    doctor_env.write_text(
+        "DOCMIND_DOCTOR_CLIENT_SECRET=dummy-client\n"
+        f"DOCMIND_DOCTOR_PROBE_PASSWORD={probe_password}\n"
+    )
+    result = subprocess.run(
+        ["sh", str(SCRIPTS / "bootstrap-credentials.sh"), field_env, doctor_env],
+        env={"PATH": f"{folder / 'bin'}{os.pathsep}{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+    )
+    argv = argv_log.read_text() if argv_log.exists() else ""
+    return result.returncode, result.stdout + result.stderr, argv
+
+
+def test_bootstrap_credentials_stops_when_the_two_devon_passwords_differ(tmp_path):
+    # F6: Devon's password is in both secret files, under two names.
+    code, output, argv = _bootstrap(tmp_path / "differ", "dummy-other")
+    assert code == 1
+    assert "HARBOR_RIDGE_DEVON_PASSWORD" in output
+    assert "DOCMIND_DOCTOR_PROBE_PASSWORD" in output
+    assert argv == ""  # docker did not run, so Keycloak was not changed
+    assert "dummy-" not in output
+
+    code, output, argv = _bootstrap(tmp_path / "same", "dummy-devon")
+    assert code == 0, output
+    for word in ("compose", "--env-file", "exec", "-T", "keycloak"):
+        assert word in argv.splitlines()
+    # Each secret goes by name. No value is printed or put on the command line.
+    assert "dummy-" not in output + argv
+
+    for name in ("bootstrap-credentials.sh", "render-realm.sh"):
+        script = _rules(f"field/deploy/keycloak/{name}")
+        assert "set -eu" in script
+        assert "set -x" not in script

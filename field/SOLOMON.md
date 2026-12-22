@@ -105,3 +105,81 @@ The run stops before any call when a price is missing (exit code 2). It also sto
 One limit of the cost number: a refusal carries no token counts, so a call that ended in a refusal is not in the cost for each question.
 
 Blocked until done: only the `claude-haiku-5-5` row of the model table. The build goes on without it.
+
+## 6. Deploy to the home server (T12, about 60 min, then a 10-minute check)
+
+No agent can reach the home server, so you run these steps. The deploy files are written and tested on the Mac mini. No image was built or started there, so this is the first real start.
+
+Rules for the whole block:
+
+- Run each command on the server, from the repo root, unless the step names another machine.
+- Do the steps in order. If a result is not the one under "Expect", stop and tell the build lead.
+- Each `docker compose` command has `--env-file .env.field`. Keep it. Without it the host name and the model address are empty.
+- Do not add `-v` to `down`. That deletes the document index and the Keycloak users.
+- If `docker` needs `sudo` on the server, put `sudo` before each `docker` command and before each `sh field/deploy/...` command.
+
+The values for the two secret files (steps 6 and 7). Use letters, digits, dots and hyphens only. Do not use spaces, quotes or `$`.
+
+| Key | File | Value |
+| --- | --- | --- |
+| `TAILSCALE_FQDN` | `.env.field` | The full Tailscale name of the server, from the Machines page of the Tailscale admin console. No `https://` and no slash. |
+| `MAC_MINI_TAILSCALE_IP` | `.env.field` | The address from step 3. |
+| `KC_BOOTSTRAP_ADMIN_USERNAME` | `.env.field` | A name that you pick. |
+| `KC_BOOTSTRAP_ADMIN_PASSWORD` | `.env.field` | The output of `openssl rand -hex 24`. |
+| `HARBOR_RIDGE_MAYA_PASSWORD` | `.env.field` | A password that you can type on a phone. `openssl rand -hex 8` gives one. |
+| `HARBOR_RIDGE_DEVON_PASSWORD` | `.env.field` | The same kind of password. A different value. |
+| `HARBOR_RIDGE_CARLOS_PASSWORD` | `.env.field` | The same kind of password. A different value. |
+| `DOCMIND_DOCTOR_CLIENT_SECRET` | `.env.doctor` | The output of `openssl rand -hex 24`. |
+| `DOCMIND_DOCTOR_PROBE_PASSWORD` | `.env.doctor` | The same value as `HARBOR_RIDGE_DEVON_PASSWORD`. |
+
+Before you start:
+
+1. Get the code: check out the commit that the build lead names. Check with `/bin/ls docker-compose.field.yml`. Expect: the file name.
+2. Run `docker compose version`. Expect: version 2 or later.
+3. On the Mac mini, run `tailscale ip -4`. Expect: one address that starts with `100.`.
+4. Run `curl -s http://<MAC_MINI_TAILSCALE_IP>:11434/api/tags` with the address from step 3. Expect: JSON text that names `qwen3:14b`. If the connection is refused, Ollama on the Mac mini listens on `127.0.0.1` only. The `OLLAMA_HOST` setting of Ollama controls that. A change to it is your decision.
+
+The two secret files:
+
+5. Make the file `.env.field` with these 7 lines: `TAILSCALE_FQDN=`, `MAC_MINI_TAILSCALE_IP=`, `KC_BOOTSTRAP_ADMIN_USERNAME=`, `KC_BOOTSTRAP_ADMIN_PASSWORD=`, `HARBOR_RIDGE_MAYA_PASSWORD=`, `HARBOR_RIDGE_DEVON_PASSWORD=`, `HARBOR_RIDGE_CARLOS_PASSWORD=`. Expect: 7 lines. The repo has no example file, because the agent permission settings block every `.env*` file name.
+6. Put each value from the table after its `=`. Expect: no line ends with `=`.
+7. Make the file `.env.doctor` with 2 lines: `DOCMIND_DOCTOR_CLIENT_SECRET=` and `DOCMIND_DOCTOR_PROBE_PASSWORD=`, each with its value from the table. Expect: 2 lines.
+8. Run `chmod 600 .env.field`. Expect: no output.
+9. Run `chmod 400 .env.doctor`. Expect: no output. Git ignores both files. Do not commit them.
+
+Start the stack:
+
+10. Run `sh field/deploy/keycloak/render-realm.sh`. Expect: a line that starts with `render-realm: wrote`.
+11. Run `docker compose -f docker-compose.field.yml --env-file .env.field pull chromadb keycloak`. Expect: both images are pulled. This confirms the tags `chromadb/chroma:1.5.9` and `quay.io/keycloak/keycloak:26.8.4`. A `manifest unknown` or `not found` error means that a tag is wrong.
+12. Run `docker compose -f docker-compose.field.yml --env-file .env.field up -d --build`. Expect: the build ends and 4 containers start. The first build downloads PyTorch and takes a long time. This confirms the tags `python:3.11.18-slim`, `node:22.24.0-alpine` and `nginx:1.30.9-alpine`. A `not found` error for one of them means that the tag is wrong.
+13. Run `docker compose -f docker-compose.field.yml --env-file .env.field ps`. Expect: `web`, `api`, `chromadb` and `keycloak` all show `healthy` within 5 minutes. If `chromadb` or `keycloak` shows `unhealthy`, its health probe does not fit the image. The Keycloak log has a warning that `dev-file` is not for production. That warning is expected.
+14. Run `sh field/deploy/keycloak/bootstrap-credentials.sh`. Expect: the last line is `bootstrap-credentials: set 3 user passwords and the docmind-cli client secret`. If it prints `STOP`, make the two Devon passwords the same and run it again.
+15. Run `sudo tailscale serve --bg --https=443 http://127.0.0.1:8080`. Expect: it prints `https://<TAILSCALE_FQDN>/` and says that the address is open inside your tailnet only. If it asks you to turn on HTTPS for the tailnet, that is your decision in the Tailscale admin console.
+
+Build the corpus and load it. Both commands run in the one-off `ingest` container, so the server needs no Python:
+
+16. Run `docker compose -f docker-compose.field.yml --env-file .env.field --profile ingest run --rm ingest python /app/field/corpus/make_corpus.py --seed 42 --output-dir /out/files --vendored-dir /app/field/corpus/vendored`. Expect: `Wrote 80 files to /out/files.` and a `corpus_sha256=` value. The first run builds the ingest image.
+17. Run `docker compose -f docker-compose.field.yml --env-file .env.field --profile ingest run --rm ingest field-ingest --corpus-dir /out/files --manifest /out/manifest.json --rules /app/field/access-rules.yaml --report /out/ingest-report.json --chroma-host chromadb --chroma-port 8000 --reset-collection`. Expect: `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. OCR of the 10 scans takes some minutes.
+
+The checks:
+
+18. Run `docker compose -f docker-compose.field.yml --env-file .env.field exec -T api python -c "import field.oidc; print('IMPORT_OK')"`. Expect: `IMPORT_OK`.
+19. Run `docker compose -f docker-compose.field.yml --env-file .env.field exec -T api python -c "import chromadb; print(chromadb.HttpClient(host='chromadb', port=8000).get_collection('docmind').count())"`. Expect: a number near 257. Write it down.
+20. Run `sudo ss -tlnp | grep -E ':(8000|8080|9000)\b'`. Expect: one line only, and it has `127.0.0.1:8080`.
+21. In a second terminal on the server, run `watch -n 5 free -m` and leave it open.
+22. From a browser on the tailnet, open `https://<TAILSCALE_FQDN>/`, sign in as `maya.chen` and ask 10 questions. Expect: each question gets an answer or the refusal text, and the `used` number in the `Mem:` row stays under 5500 the whole time. Then stop `watch` with Ctrl+C.
+23. Run `docker compose -f docker-compose.field.yml --env-file .env.field down`. Expect: 4 containers are removed. No volume is removed.
+24. Run `docker compose -f docker-compose.field.yml --env-file .env.field up -d`. Expect: 4 containers start. Run the `ps` command of step 13 until all 4 show `healthy`.
+25. Run the command of step 19 again. Expect: the same number as before.
+26. Sign in as `maya.chen` again with the same password and ask one question. Expect: an answer with a citation. The list of earlier chats is empty after a restart. That is by design (ADR 0002).
+
+The second-device check (10 minutes):
+
+27. On a second device on the tailnet, such as your phone, open `https://<TAILSCALE_FQDN>/` and sign in as `maya.chen`. Expect: the Keycloak sign-in page for Harbor Ridge, then the app.
+28. Ask one question, then sign out. Expect: an answer, then the signed-out start page at `/`.
+29. Do steps 27 and 28 as `devon.brooks`, but do not sign out. Expect: the same results.
+30. Wait 6 minutes, then ask a second question as `devon.brooks`. Expect: an answer with no new sign-in. Then sign out.
+31. Do steps 27 and 28 as `carlos.vega`. Expect: the same results.
+32. Tell the build lead the result of each step that did not match.
+
+Blocked until done: the live checks of T13 (doctor and drills) and T14b (rebuild of the web image). The build goes on without it.

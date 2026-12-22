@@ -1,0 +1,14 @@
+# Build context of the api image and the ingest image (the repo root).
+# field/corpus/vendored/ stays in: make_corpus.py reads its 3 public PDFs
+# when the corpus is built inside the ingest container.
+.git/
+.venv/
+**/__pycache__/
+**/.env*
+web/node_modules/
+field/corpus/files/
+field/eval/results/
+field/handover/
+field/.chroma_local/
+field/deploy/keycloak/.rendered/
+field_data/

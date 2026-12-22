@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11.18-slim
 
 WORKDIR /app
 
@@ -7,11 +7,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml .
-RUN pip install --no-cache-dir .
-
 COPY src/ src/
-RUN pip install --no-cache-dir .
+COPY field/ field/
+
+# --index-url, never --extra-index-url: pip then takes the CPU-only torch wheel
+# and not the multi-GB CUDA wheels. Core dependencies only, no extras.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+    && pip install --no-cache-dir .
+
+# The embedding model is stored at build time, so the server makes no
+# Hugging Face request at run time.
+ENV HF_HOME=/app/.cache/huggingface
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
 
 EXPOSE 8000
 
-CMD ["uvicorn", "docmind.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "docmind.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
