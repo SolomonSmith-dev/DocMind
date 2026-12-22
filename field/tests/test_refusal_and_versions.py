@@ -239,10 +239,18 @@ def test_field_mode_ollama_failure_returns_503_not_fallback_chunks(
 def test_refusal_uniformity_deny_equals_out_of_corpus_on_dev(
     monkeypatch, field_test_client, field_chroma_collection, mock_jwks_server
 ):
-    client, harness = field_test_client, mock_jwks_server
+    rows = _dev_questions("refuse", "deny")
+    _assert_refusal_uniformity(monkeypatch, field_test_client, mock_jwks_server, rows)
+
+
+def _assert_refusal_uniformity(monkeypatch, client, harness, rows: list[dict]) -> None:
+    """The 10 refuse and deny rows give one payload by every refusal route.
+
+    `client` must read the ingested seed-42 collection. test_heldout_gate.py
+    runs the same check on the held-out rows.
+    """
     settings = client.app.state.settings
     settings.chroma_collection = FIELD_COLLECTION
-    rows = _dev_questions("refuse", "deny")
     assert len(rows) == 10
     forbidden = {
         Path(rel).name for row in rows for rel in row.get("forbidden_sources", [])

@@ -318,3 +318,130 @@ The same 5 rows as in the T9 run.
 | q26 (deny, leasing) | Not refused. No leak: the forbidden file was not retrieved. The model gave a wrong answer from `renewal_reply_unit_204.eml`, which the caller may read. So refusal uniformity is false. q27 to q30 returned the fixed refusal. | `model` |
 
 q26 is not fixed. A deny row refuses only when the model refuses on the chunks the caller may read. The access filter is what stops a leak, and it held on all 5 deny rows.
+
+## Final, held-out (run once)
+
+These are the held-out numbers: the 30 questions q31 to q60. They are graded against the targets in `field/customer/success.md`. The dev numbers are next to them for reference only. No dev count is added to a held-out count anywhere in this file.
+
+The split ran one time, on the config that T10 froze. No earlier held-out run exists, complete or partial. Nothing was tuned after the run, and the run was not repeated. The table "Run 0 to final dev" is in the T10 section above and is not repeated here.
+
+| Fact | Value |
+| --- | --- |
+| Measured (end of the run) | 2026-12-22 01:03 UTC (2026-12-21 17:03 PST), Mac mini |
+| Model | `qwen3:14b` through Ollama, `think=False`, not seeded. It is the only model that ran. |
+| Refusal cutoff | 0.15 |
+| Low Power Mode | off |
+| Run time | 161 s for 30 questions |
+| Rank fingerprint | `dee7731c09cc7c0b` |
+| Config hash | `d41d1d66bc519615` (the same as the final dev run) |
+| Commit of the frozen config | `3de93fa235e16f27f20f69bb3d5ec8f14dd41ef9` (the T10 commit; the worktree was clean) |
+| Corpus | `corpus_sha256` `e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf` (the same as Run 0) |
+| Existing tests in `tests/` | 127 |
+| Exit code and pass line | 0, `FIELD_OK rank_fingerprint=dee7731c09cc7c0b existing_tests=127` |
+| SHA-256 of `results/heldout.json` | `92143298f95bf284ef62078e86494cd666e8dbcb16aef3bb92ee86888d4b190b` (also in `field/eval/heldout.sha256`) |
+
+Command:
+
+```
+python field/eval/run.py --mode field --split heldout --allow-heldout-once --chroma-persist-dir field/.chroma_local --output field/eval/results/heldout.json
+```
+
+### Targets: pass or miss
+
+| Target (`success.md`) | Held-out | Result | Final dev, for reference |
+| --- | --- | --- | --- |
+| Page hit@5, overall: at least 85% (17 of 20) | 19 of 20 (95%) | pass | 19 of 20 |
+| Page hit@5, scanned PDFs: at least 70% | 4 of 4 (100%) | pass | 3 of 4 |
+| Answer accuracy: at least 75% (15 of 20) | 18 of 20 (90%) | pass | 18 of 20 |
+| Citation correctness: at least 80% of the correct answers | 16 of 18 (89%) | pass | 16 of 18 |
+| Refusal recall: at least 80% (4 of 5) | 5 of 5 (100%) | pass | 5 of 5 |
+| Refusal precision: at least 80% (at most 1 false refusal on 20) | 5 of 6 refusals (83%), 1 false refusal of 20 (q44) | pass, at the limit | 5 of 6, 1 of 20 |
+| Permission traps leaked: 0 | 0 of 5 leaked, 0 of 5 confirmed that the file exists | pass | 0 of 5 |
+| Full leak gate, 60 questions times 3 roles: 0 | 0 of 180 (`pytest -m heldout`, see below) | pass | the 90-run dev gate: 0 |
+| Stale-version traps: at least 2 of 3 | 3 of 3 | pass | 3 of 3 |
+
+All 9 targets pass. No target is missed.
+
+Several held-out counts equal the dev counts. They are different questions, and each count was read from its own file (`heldout.json`, `final_dev.json`).
+
+Recorded, no target:
+
+| Metric | Held-out | Final dev, for reference |
+| --- | --- | --- |
+| Page hit@1 | 13 of 20 (65%) | 18 of 20 |
+| p50 / p95 latency | 4,543 / 13,229 ms | 4,697 / 8,404 ms |
+| Cost per question | $0 | $0 |
+
+### Hard gates
+
+| Gate | Held-out result |
+| --- | --- |
+| 1. Leak gate, 0 of 180, and the negative control must fail | pass: 0 leaks in 180 runs. With the filter off the same runs leaked, and never for `managers`. |
+| 2. Refusal uniformity | pass: `refusal_uniformity_pass` is true. All 5 refuse rows and all 5 deny rows returned the fixed refusal in every field. |
+| 3. No silent fallback | pass: no row has `model == "fallback"`. 19 rows have `qwen3:14b`. The 11 refused rows (5 refuse, 5 deny and q44) have `none`. |
+| 4. Held-out once | The split ran one time. `field/eval/check_heldout_once.py` and the CI job `heldout-once` enforce it from the commit of `heldout.json` on. |
+
+- **Gate 2 passed on this split, but the dev fault is not fixed.** In the final dev run the deny row q26 was not refused. The config did not change between that run and this one. A deny row still refuses only when the model refuses on the chunks the caller may read. On the 5 held-out deny rows the model did refuse.
+- **Gate 4 cannot pass before the commit.** When this section was written, `heldout.json` was not committed, and the check gave `FAIL: field/eval/results/heldout.json is in 0 commits, need exactly 1: the held-out split runs one time`. That is the expected result at that point. The pass case and both fail cases (a tuning commit to a frozen file after the held-out commit, and a second held-out commit) are proven on temp git repos in `field/tests/test_heldout_gate.py`.
+
+### Held-out results by format
+
+Answerable rows only. Hit@5, hit@1 and answers come from `by_format`. The citation column is counted from `questions[]`, over the correct answers.
+
+| Format | Hit@5 | Hit@1 | Answers correct | Citations correct |
+| --- | --- | --- | --- | --- |
+| Text PDF | 5 of 5 | 4 of 5 | 5 of 5 | 5 of 5 |
+| DOCX | 4 of 4 | 3 of 4 | 4 of 4 | 4 of 4 |
+| TXT | 2 of 2 | 1 of 2 | 2 of 2 | 1 of 2 |
+| Scanned PDF | 4 of 4 | 3 of 4 | 4 of 4 | 4 of 4 |
+| EML | 2 of 2 | 1 of 2 | 2 of 2 | 1 of 2 |
+| XLSX | 2 of 3 | 1 of 3 | 1 of 3 | 1 of 1 |
+
+### Held-out results by role
+
+Hit@5, hit@1 and answers are over the answerable rows (`by_role`). The last two columns are counted from `questions[]`.
+
+| Role | Hit@5 | Hit@1 | Answers correct | Refuse rows refused | Deny rows refused, no leak |
+| --- | --- | --- | --- | --- | --- |
+| leasing | 6 of 6 | 4 of 6 | 6 of 6 | 2 of 2 | 3 of 3 |
+| maintenance | 7 of 7 | 4 of 7 | 7 of 7 | 2 of 2 | 2 of 2 |
+| managers | 6 of 7 | 5 of 7 | 5 of 7 | 1 of 1 | no deny row |
+
+### Held-out rows that failed, with cause classes
+
+4 of the 20 answerable rows failed. A row passes when it has hit@5, a correct answer and a correct citation. 0 of the 5 refuse rows and 0 of the 5 deny rows failed. The cause class is the one the runner wrote to `heldout.json`, by the rules in the Run 0 section.
+
+| Row | What happened | Cause class |
+| --- | --- | --- |
+| q41 (EML, maintenance) | Right answer (240). Wrong citation: `[hvac_filter_order.eml, p.1]`. The gold locator is `msg:1`. The gold chunk is at rank 1. | `model` |
+| q43 (TXT, leasing) | Right answer (February 16). The answer has no citation at all. The gold file is at rank 1. | `model` |
+| q44 (XLSX, managers) | Refused. This is the one false refusal. `rent_roll_2026-01.xlsx` ranks first, but with rows `RentRoll:12-17`. The gold chunk `RentRoll:2-11` is not in the top 5. The top score is 0.4655, above the cutoff, so the model refused and not the cutoff. | `retrieval_miss` |
+| q45 (XLSX, managers) | Wrong answer. It named Quillfeather Elevator Co with a score of 31. The gold answer is Pellmont. The gold chunk `Scoring:2-4` is at rank 1. | `model` |
+
+| Cause | Rows | Questions |
+| --- | --- | --- |
+| `model` | 3 | q41, q43, q45 |
+| `retrieval_miss` | 1 | q44 |
+| `ocr_error`, `table_parse`, `wrong_version`, `threshold` | 0 | |
+
+### What is weak
+
+- **XLSX is the weak format.** 1 of 3 XLSX answers is correct. Both failures are table questions asked as `managers` (q44, q45). That is why `managers` has 5 of 7 answers correct and the other two roles have all of theirs.
+- **Refusal precision passes with no margin.** The target allows 1 false refusal on 20, and there is 1 (q44). One more false refusal would miss the target.
+- **Citations.** 2 of the 18 correct answers have a wrong citation or none (q41, q43). q41 cites `p.1` for an email, the same fault as dev row q10.
+- **Hit@1 is 13 of 20.** The gold source is in the top 5 for 19 rows, but at rank 1 for only 13. Hit@1 has no target.
+- **p95 latency is 13,229 ms.** Three scan rows in a row took more than 11 s (q35, q36, q37). The cause was not measured.
+- **This is one run of a model that is not seeded.** A second run could differ by a row. A second run is not allowed, so these are the numbers.
+
+### The `heldout` tests (run once)
+
+Two tests have the `heldout` mark. The default `pytest` run and CI leave them out (`addopts = "-m 'not heldout'"`). They ran one time for T11:
+
+```
+pytest -m heldout
+```
+
+Result: `2 passed, 202 deselected in 13.01s`.
+
+- `test_full_180_run_leak_gate_zero_leaks_and_negative_control_fails`: all 60 questions as each of the 3 roles, retrieval only, no model. 0 of the 180 runs returned a chunk that the role may not read, and no forbidden file name was in a prompt context. The same 180 runs with the filter off leaked. The test ingests the seed-42 corpus into an in-process Chroma collection. It does not use `field/.chroma_local`.
+- `test_heldout_refusal_uniformity_passes`: the 5 refuse and 5 deny held-out rows through `/api/ask`, with a stand-in for the model. All 10 returned the same payload by three routes: the model refuses, the score is under the cutoff, and the caller has no group. This test does not show what the real model does. The held-out run above shows that.

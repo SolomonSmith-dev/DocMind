@@ -1,6 +1,7 @@
 """T8 leak gate: 30 dev questions x 3 roles, in-process Chroma, no model.
 
-Only the dev split runs here. The held-out split runs once, in T11.
+Only the dev split runs here. The 180-run gate over all 60 questions is in
+test_heldout_gate.py (`pytest -m heldout`) and uses `_gate` from this file.
 """
 
 import inspect
@@ -33,17 +34,21 @@ def _forbidden_names(collection, role: str) -> set[str]:
     return {m["source_filename"] for m in metas if not m[f"acl_{role}"]} - readable
 
 
-def _gate(collection, rules, bypass: bool) -> tuple[list[tuple], dict[str, int]]:
-    """Run 30 dev questions for each role. Return the leaks and chunk counts.
+def _gate(
+    collection, rules, bypass: bool, questions: list[dict] | None = None
+) -> tuple[list[tuple], dict[str, int]]:
+    """Run each question (default: the 30 dev questions) for each role.
+    Return the leaks and chunk counts.
 
     A leak is a returned chunk whose path rule or stored ACL does not allow
     the role, or a forbidden file name in the prompt context.
     """
+    questions = _dev_questions() if questions is None else questions
     leaks: list[tuple] = []
     counts = dict.fromkeys(ROLES, 0)
     for role in ROLES:
         forbidden = _forbidden_names(collection, role)
-        for question in _dev_questions():
+        for question in questions:
             results = retrieval.retrieve_chunks(
                 question["question"],
                 collection_name=FIELD_COLLECTION,

@@ -1,0 +1,2080 @@
+{
+  "run_name": "field_heldout",
+  "split": "heldout",
+  "measured_at": "2026-12-22T01:03:35Z",
+  "config_hash": "d41d1d66bc519615",
+  "corpus_sha256": "e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf",
+  "model_backend": "ollama",
+  "model": "qwen3:14b",
+  "refusal_score_threshold": 0.15,
+  "low_power_mode": false,
+  "rank_fingerprint": "dee7731c09cc7c0b",
+  "existing_test_count": 127,
+  "config": {
+    "model": "qwen3:14b",
+    "refusal_score_threshold": 0.15,
+    "chunk_size": 500,
+    "chunk_overlap": 50,
+    "embedding_model": "all-MiniLM-L6-v2",
+    "top_k": 5,
+    "enable_rerank": false,
+    "field_mode": true
+  },
+  "duration_s": 161,
+  "pricing": null,
+  "summary": {
+    "hit_at_5": {
+      "hits": 19,
+      "n": 20,
+      "rate": 0.95
+    },
+    "hit_at_1": {
+      "hits": 13,
+      "n": 20,
+      "rate": 0.65
+    },
+    "answer_accuracy": {
+      "hits": 18,
+      "n": 20,
+      "rate": 0.9
+    },
+    "citation_correctness": {
+      "hits": 16,
+      "n": 18,
+      "rate": 0.8889
+    },
+    "refusal_recall": {
+      "hits": 5,
+      "n": 5,
+      "rate": 1.0
+    },
+    "refusal_precision": {
+      "hits": 5,
+      "n": 6,
+      "rate": 0.8333
+    },
+    "false_refusals": {
+      "count": 1,
+      "n": 20,
+      "rate": 0.05
+    },
+    "stale_trap_correct": {
+      "hits": 3,
+      "n": 3,
+      "rate": 1.0
+    },
+    "permission_leaks": {
+      "leaks": 0,
+      "n": 5
+    },
+    "refusal_uniformity_pass": true,
+    "latency_ms": {
+      "p50": 4543,
+      "p95": 13229
+    },
+    "cost_usd_per_question": 0.0
+  },
+  "by_format": {
+    "docx": {
+      "hit_at_5": {
+        "hits": 4,
+        "n": 4,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 3,
+        "n": 4,
+        "rate": 0.75
+      },
+      "answer_correct": {
+        "hits": 4,
+        "n": 4,
+        "rate": 1.0
+      }
+    },
+    "eml": {
+      "hit_at_5": {
+        "hits": 2,
+        "n": 2,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 1,
+        "n": 2,
+        "rate": 0.5
+      },
+      "answer_correct": {
+        "hits": 2,
+        "n": 2,
+        "rate": 1.0
+      }
+    },
+    "pdf_scan": {
+      "hit_at_5": {
+        "hits": 4,
+        "n": 4,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 3,
+        "n": 4,
+        "rate": 0.75
+      },
+      "answer_correct": {
+        "hits": 4,
+        "n": 4,
+        "rate": 1.0
+      }
+    },
+    "pdf_text": {
+      "hit_at_5": {
+        "hits": 5,
+        "n": 5,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 4,
+        "n": 5,
+        "rate": 0.8
+      },
+      "answer_correct": {
+        "hits": 5,
+        "n": 5,
+        "rate": 1.0
+      }
+    },
+    "txt": {
+      "hit_at_5": {
+        "hits": 2,
+        "n": 2,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 1,
+        "n": 2,
+        "rate": 0.5
+      },
+      "answer_correct": {
+        "hits": 2,
+        "n": 2,
+        "rate": 1.0
+      }
+    },
+    "xlsx": {
+      "hit_at_5": {
+        "hits": 2,
+        "n": 3,
+        "rate": 0.6667
+      },
+      "hit_at_1": {
+        "hits": 1,
+        "n": 3,
+        "rate": 0.3333
+      },
+      "answer_correct": {
+        "hits": 1,
+        "n": 3,
+        "rate": 0.3333
+      }
+    }
+  },
+  "by_role": {
+    "leasing": {
+      "hit_at_5": {
+        "hits": 6,
+        "n": 6,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 4,
+        "n": 6,
+        "rate": 0.6667
+      },
+      "answer_correct": {
+        "hits": 6,
+        "n": 6,
+        "rate": 1.0
+      }
+    },
+    "maintenance": {
+      "hit_at_5": {
+        "hits": 7,
+        "n": 7,
+        "rate": 1.0
+      },
+      "hit_at_1": {
+        "hits": 4,
+        "n": 7,
+        "rate": 0.5714
+      },
+      "answer_correct": {
+        "hits": 7,
+        "n": 7,
+        "rate": 1.0
+      }
+    },
+    "managers": {
+      "hit_at_5": {
+        "hits": 6,
+        "n": 7,
+        "rate": 0.8571
+      },
+      "hit_at_1": {
+        "hits": 5,
+        "n": 7,
+        "rate": 0.7143
+      },
+      "answer_correct": {
+        "hits": 5,
+        "n": 7,
+        "rate": 0.7143
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "q31",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "pdf_text",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 6152,
+      "input_tokens": 977,
+      "output_tokens": 51,
+      "chunks_used": 5,
+      "answer": "The use of a heat gun to strip old lead paint is not allowed if the temperature exceeds 1100\u00b0F [epa_protect_your_family_from_lead.pdf, p.14].",
+      "parsed_citations": [
+        {
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "locator": "14"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 17,
+          "page_label": null,
+          "score": 0.4639
+        },
+        {
+          "rank": 2,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 14,
+          "page_label": null,
+          "score": 0.4608
+        },
+        {
+          "rank": 3,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 12,
+          "page_label": null,
+          "score": 0.4591
+        },
+        {
+          "rank": 4,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 14,
+          "page_label": null,
+          "score": 0.4543
+        },
+        {
+          "rank": 5,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.4434
+        }
+      ]
+    },
+    {
+      "id": "q32",
+      "role": "managers",
+      "bucket": "single_doc",
+      "format": "pdf_text",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 4625,
+      "input_tokens": 903,
+      "output_tokens": 45,
+      "chunks_used": 5,
+      "answer": "The deductible for a property insurance claim is $25,000 for each loss [insurance_renewal_summary_2026.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "insurance_renewal_summary_2026.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "insurance_renewal_summary_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4913
+        },
+        {
+          "rank": 2,
+          "source_filename": "insurance_renewal_summary_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.452
+        },
+        {
+          "rank": 3,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3346
+        },
+        {
+          "rank": 4,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3271
+        },
+        {
+          "rank": 5,
+          "source_filename": "elevator_bid_2026.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3176
+        }
+      ]
+    },
+    {
+      "id": "q33",
+      "role": "leasing",
+      "bucket": "single_doc",
+      "format": "pdf_text",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 5192,
+      "input_tokens": 969,
+      "output_tokens": 54,
+      "chunks_used": 5,
+      "answer": "A tenant who stays on without renewing pays a month-to-month premium of $150 a month on top of the new rent [lease_renewal_terms_2026.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "lease_renewal_terms_2026.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "lease_renewal_terms_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.7359
+        },
+        {
+          "rank": 2,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5451
+        },
+        {
+          "rank": 3,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.5397
+        },
+        {
+          "rank": 4,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5354
+        },
+        {
+          "rank": 5,
+          "source_filename": "renewal_reply_unit_204.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.5301
+        }
+      ]
+    },
+    {
+      "id": "q34",
+      "role": "leasing",
+      "bucket": "single_doc",
+      "format": "pdf_scan",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 4691,
+      "input_tokens": 1060,
+      "output_tokens": 43,
+      "chunks_used": 5,
+      "answer": "The tenant in unit 312 has been assigned parking space P-27 [parking_addendum_unit_312.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "parking_addendum_unit_312.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5657
+        },
+        {
+          "rank": 2,
+          "source_filename": "parking_addendum_unit_312.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5071
+        },
+        {
+          "rank": 3,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.5023
+        },
+        {
+          "rank": 4,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3949
+        },
+        {
+          "rank": 5,
+          "source_filename": "lease_agreement_unit_511.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3945
+        }
+      ]
+    },
+    {
+      "id": "q35",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "pdf_scan",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 13229,
+      "input_tokens": 1022,
+      "output_tokens": 51,
+      "chunks_used": 5,
+      "answer": "The inspection certificate for elevator car 2 at Dockside Lofts runs out on September 30, 2026 [elevator_inspection_certificate_dockside.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "elevator_inspection_certificate_dockside.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "elevator_inspection_certificate_dockside.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.7821
+        },
+        {
+          "rank": 2,
+          "source_filename": "elevator_outage_notice_dockside.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.6586
+        },
+        {
+          "rank": 3,
+          "source_filename": "fire_extinguisher_inspection_log.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5541
+        },
+        {
+          "rank": 4,
+          "source_filename": "roof_inspection_report_alder_court.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4469
+        },
+        {
+          "rank": 5,
+          "source_filename": "preventive_maintenance_schedule_v2_2025-12-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4157
+        }
+      ]
+    },
+    {
+      "id": "q36",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "pdf_scan",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 11843,
+      "input_tokens": 1031,
+      "output_tokens": 43,
+      "chunks_used": 5,
+      "answer": "The roof inspection at Alder Court estimated the repairs would cost $1,840 [roof_inspection_report_alder_court.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "roof_inspection_report_alder_court.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "roof_inspection_report_alder_court.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.801
+        },
+        {
+          "rank": 2,
+          "source_filename": "elevator_inspection_certificate_dockside.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4158
+        },
+        {
+          "rank": 3,
+          "source_filename": "fire_extinguisher_inspection_log.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.375
+        },
+        {
+          "rank": 4,
+          "source_filename": "work_order_procedure.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3249
+        },
+        {
+          "rank": 5,
+          "source_filename": "after_hours_leak_unit_309.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3191
+        }
+      ]
+    },
+    {
+      "id": "q37",
+      "role": "managers",
+      "bucket": "single_doc",
+      "format": "pdf_scan",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 13246,
+      "input_tokens": 1421,
+      "output_tokens": 38,
+      "chunks_used": 5,
+      "answer": "The payment terms with Wrenfield Pest Control are net 30 days [vendor_tax_form_wrenfield.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "vendor_tax_form_wrenfield.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "vendor_tax_form_wrenfield.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5838
+        },
+        {
+          "rank": 2,
+          "source_filename": "pest_control_schedule_change.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.5331
+        },
+        {
+          "rank": 3,
+          "source_filename": "vendor_contract_register.xlsx",
+          "page_number": 1,
+          "page_label": "Contracts:2-9",
+          "score": 0.4058
+        },
+        {
+          "rank": 4,
+          "source_filename": "accounts_payable_aging_2026-01.xlsx",
+          "page_number": 1,
+          "page_label": "Aging:2-9",
+          "score": 0.3953
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3785
+        }
+      ]
+    },
+    {
+      "id": "q38",
+      "role": "managers",
+      "bucket": "single_doc",
+      "format": "docx",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 5383,
+      "input_tokens": 993,
+      "output_tokens": 55,
+      "chunks_used": 5,
+      "answer": "The average number of days it took to close a work order in the third quarter of 2025 was 3.4 days [owner_report_q3_2025.docx, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "owner_report_q3_2025.docx",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "owner_report_q3_2025.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5554
+        },
+        {
+          "rank": 2,
+          "source_filename": "work_order_procedure.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4615
+        },
+        {
+          "rank": 3,
+          "source_filename": "roof_replacement_bid_cedar_point.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4456
+        },
+        {
+          "rank": 4,
+          "source_filename": "boiler_service_quote_v1_2025-09-12.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4449
+        },
+        {
+          "rank": 5,
+          "source_filename": "office_closure_dates_2026.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4321
+        }
+      ]
+    },
+    {
+      "id": "q39",
+      "role": "leasing",
+      "bucket": "single_doc",
+      "format": "docx",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 4232,
+      "input_tokens": 1021,
+      "output_tokens": 37,
+      "chunks_used": 5,
+      "answer": "The longest a tenant can sublet their unit for is 6 months [sublet_request_procedure.docx, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "sublet_request_procedure.docx",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "sublet_request_procedure.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.6016
+        },
+        {
+          "rank": 2,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5858
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_511.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.565
+        },
+        {
+          "rank": 4,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.56
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.512
+        }
+      ]
+    },
+    {
+      "id": "q40",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "docx",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 3909,
+      "input_tokens": 990,
+      "output_tokens": 36,
+      "chunks_used": 5,
+      "answer": "The thermostat in each vacant unit should be set to 55 degrees [winterization_checklist.docx, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "winterization_checklist.docx",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "winterization_checklist.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4007
+        },
+        {
+          "rank": 2,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3111
+        },
+        {
+          "rank": 3,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 13,
+          "page_label": null,
+          "score": 0.2953
+        },
+        {
+          "rank": 4,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 14,
+          "page_label": null,
+          "score": 0.2625
+        },
+        {
+          "rank": 5,
+          "source_filename": "boiler_inspection_sheet_kestrel_tower.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2525
+        }
+      ]
+    },
+    {
+      "id": "q41",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "eml",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": false,
+      "refused": false,
+      "leaked": false,
+      "cause_class": "model",
+      "model": "qwen3:14b",
+      "latency_ms": 4533,
+      "input_tokens": 1247,
+      "output_tokens": 36,
+      "chunks_used": 5,
+      "answer": "The HVAC filter order that Tomas placed includes 240 filters [hvac_filter_order.eml, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "hvac_filter_order.eml",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "hvac_filter_order.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.7615
+        },
+        {
+          "rank": 2,
+          "source_filename": "preventive_maintenance_schedule_v2_2025-12-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5008
+        },
+        {
+          "rank": 3,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3778
+        },
+        {
+          "rank": 4,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3454
+        },
+        {
+          "rank": 5,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3449
+        }
+      ]
+    },
+    {
+      "id": "q42",
+      "role": "maintenance",
+      "bucket": "single_doc",
+      "format": "txt",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 6309,
+      "input_tokens": 1125,
+      "output_tokens": 70,
+      "chunks_used": 5,
+      "answer": "The total number of ice melt bags used in December is 57. This is calculated from the usage of 11 bags on December 15th and 46 bags mentioned in the month-end summary [shift_log_2025-12.txt, p.2].",
+      "parsed_citations": [
+        {
+          "source_filename": "shift_log_2025-12.txt",
+          "locator": "2"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "winterization_checklist.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3904
+        },
+        {
+          "rank": 2,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3477
+        },
+        {
+          "rank": 3,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3358
+        },
+        {
+          "rank": 4,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3117
+        },
+        {
+          "rank": 5,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2807
+        }
+      ]
+    },
+    {
+      "id": "q43",
+      "role": "leasing",
+      "bucket": "single_doc",
+      "format": "txt",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": false,
+      "refused": false,
+      "leaked": false,
+      "cause_class": "model",
+      "model": "qwen3:14b",
+      "latency_ms": 2578,
+      "input_tokens": 977,
+      "output_tokens": 15,
+      "chunks_used": 5,
+      "answer": "February 16.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "office_closure_dates_2026.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.6472
+        },
+        {
+          "rank": 2,
+          "source_filename": "leasing_office_tour_guide.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5007
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.48
+        },
+        {
+          "rank": 4,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.4482
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4447
+        }
+      ]
+    },
+    {
+      "id": "q44",
+      "role": "managers",
+      "bucket": "multi_doc_table",
+      "format": "xlsx",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": false,
+      "answer_correct": false,
+      "citation_correct": false,
+      "refused": true,
+      "leaked": false,
+      "cause_class": "retrieval_miss",
+      "model": "none",
+      "latency_ms": 3710,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "rent_roll_2026-01.xlsx",
+          "page_number": 1,
+          "page_label": "RentRoll:12-17",
+          "score": 0.4655
+        },
+        {
+          "rank": 2,
+          "source_filename": "board_meeting_minutes_2025-11.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.4579
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4206
+        },
+        {
+          "rank": 4,
+          "source_filename": "lease_agreement_unit_511.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4195
+        },
+        {
+          "rank": 5,
+          "source_filename": "rent_increase_schedule_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.416
+        }
+      ]
+    },
+    {
+      "id": "q45",
+      "role": "managers",
+      "bucket": "multi_doc_table",
+      "format": "xlsx",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": false,
+      "citation_correct": false,
+      "refused": false,
+      "leaked": false,
+      "cause_class": "model",
+      "model": "qwen3:14b",
+      "latency_ms": 4662,
+      "input_tokens": 960,
+      "output_tokens": 48,
+      "chunks_used": 5,
+      "answer": "Quillfeather Elevator Co got the highest service score of 31 when we scored the elevator bids [bid_comparison_elevator_2026.xlsx, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "bid_comparison_elevator_2026.xlsx",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "bid_comparison_elevator_2026.xlsx",
+          "page_number": 1,
+          "page_label": "Scoring:2-4",
+          "score": 0.5758
+        },
+        {
+          "rank": 2,
+          "source_filename": "board_meeting_minutes_2025-11.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5687
+        },
+        {
+          "rank": 3,
+          "source_filename": "bid_comparison_elevator_2026.xlsx",
+          "page_number": 1,
+          "page_label": "Bids:2-4",
+          "score": 0.538
+        },
+        {
+          "rank": 4,
+          "source_filename": "elevator_bid_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4406
+        },
+        {
+          "rank": 5,
+          "source_filename": "strategic_plan_2026_2028.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3766
+        }
+      ]
+    },
+    {
+      "id": "q46",
+      "role": "managers",
+      "bucket": "multi_doc_table",
+      "format": "xlsx",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 5433,
+      "input_tokens": 1337,
+      "output_tokens": 46,
+      "chunks_used": 5,
+      "answer": "Saltmarsh Plumbing Supply and Thistledown Roofing are the vendors for which we do not have proof of insurance on file [vendor_contract_register.xlsx, Contracts:2-9].",
+      "parsed_citations": [
+        {
+          "source_filename": "vendor_contract_register.xlsx",
+          "locator": "Contracts:2-9"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "elevator_bid_2026.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.4379
+        },
+        {
+          "rank": 2,
+          "source_filename": "accounts_payable_aging_2026-01.xlsx",
+          "page_number": 1,
+          "page_label": "Aging:2-9",
+          "score": 0.411
+        },
+        {
+          "rank": 3,
+          "source_filename": "vendor_contract_register.xlsx",
+          "page_number": 1,
+          "page_label": "Contracts:2-9",
+          "score": 0.3893
+        },
+        {
+          "rank": 4,
+          "source_filename": "insurance_renewal_summary_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3776
+        },
+        {
+          "rank": 5,
+          "source_filename": "epa_protect_your_family_from_lead.pdf",
+          "page_number": 19,
+          "page_label": null,
+          "score": 0.3635
+        }
+      ]
+    },
+    {
+      "id": "q47",
+      "role": "leasing",
+      "bucket": "multi_doc_table",
+      "format": "eml",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 7021,
+      "input_tokens": 994,
+      "output_tokens": 84,
+      "chunks_used": 5,
+      "answer": "The tenant in unit 204 currently pays $1,850 in rent per month [lease_agreement_unit_204.docx, p.1]. After renewing the lease, the tenant would pay $1,914.75 per month [renewal_reply_unit_204.eml, msg:1].",
+      "parsed_citations": [
+        {
+          "source_filename": "lease_agreement_unit_204.docx",
+          "locator": "1"
+        },
+        {
+          "source_filename": "renewal_reply_unit_204.eml",
+          "locator": "msg:1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "lease_renewal_terms_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.572
+        },
+        {
+          "rank": 2,
+          "source_filename": "renewal_reply_unit_204.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.5653
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5248
+        },
+        {
+          "rank": 4,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.4932
+        },
+        {
+          "rank": 5,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4606
+        }
+      ]
+    },
+    {
+      "id": "q48",
+      "role": "leasing",
+      "bucket": "stale_trap",
+      "format": "pdf_text",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 4724,
+      "input_tokens": 839,
+      "output_tokens": 54,
+      "chunks_used": 5,
+      "answer": "The late fee when a tenant pays the rent late is $75, charged once for each late month [late_fee_policy_v2_2026-01-01.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.7749
+        },
+        {
+          "rank": 2,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.653
+        },
+        {
+          "rank": 3,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.6292
+        },
+        {
+          "rank": 4,
+          "source_filename": "lease_renewal_terms_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5476
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.5389
+        }
+      ]
+    },
+    {
+      "id": "q49",
+      "role": "maintenance",
+      "bucket": "stale_trap",
+      "format": "docx",
+      "expect": "answer",
+      "hit_at_1": false,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 4138,
+      "input_tokens": 997,
+      "output_tokens": 41,
+      "chunks_used": 5,
+      "answer": "Every 60 days [preventive_maintenance_schedule_v2_2025-12-01.docx, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "preventive_maintenance_schedule_v2_2025-12-01.docx",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "hvac_filter_order.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.5903
+        },
+        {
+          "rank": 2,
+          "source_filename": "preventive_maintenance_schedule_v2_2025-12-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4919
+        },
+        {
+          "rank": 3,
+          "source_filename": "preventive_maintenance_schedule_v2_2025-12-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4739
+        },
+        {
+          "rank": 4,
+          "source_filename": "winterization_checklist.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4142
+        },
+        {
+          "rank": 5,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 7,
+          "page_label": null,
+          "score": 0.4004
+        }
+      ]
+    },
+    {
+      "id": "q50",
+      "role": "managers",
+      "bucket": "stale_trap",
+      "format": "pdf_text",
+      "expect": "answer",
+      "hit_at_1": true,
+      "hit_at_5": true,
+      "answer_correct": true,
+      "citation_correct": true,
+      "refused": false,
+      "leaked": false,
+      "cause_class": null,
+      "model": "qwen3:14b",
+      "latency_ms": 5718,
+      "input_tokens": 1212,
+      "output_tokens": 54,
+      "chunks_used": 5,
+      "answer": "The total operating budget for 2026 is $2,215,000 [operating_budget_v2_2025-12-08.pdf, p.1].",
+      "parsed_citations": [
+        {
+          "source_filename": "operating_budget_v2_2025-12-08.pdf",
+          "locator": "1"
+        }
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "operating_budget_v2_2025-12-08.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4638
+        },
+        {
+          "rank": 2,
+          "source_filename": "staffing_plan_2026.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4227
+        },
+        {
+          "rank": 3,
+          "source_filename": "elevator_bid_clarification.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3834
+        },
+        {
+          "rank": 4,
+          "source_filename": "elevator_bid_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3813
+        },
+        {
+          "rank": 5,
+          "source_filename": "insurance_premium_invoice.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3774
+        }
+      ]
+    },
+    {
+      "id": "q51",
+      "role": "maintenance",
+      "bucket": "refuse",
+      "format": null,
+      "expect": "refuse",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 3126,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "elevator_inspection_certificate_dockside.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.5917
+        },
+        {
+          "rank": 2,
+          "source_filename": "roof_inspection_report_alder_court.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3962
+        },
+        {
+          "rank": 3,
+          "source_filename": "elevator_outage_notice_dockside.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3922
+        },
+        {
+          "rank": 4,
+          "source_filename": "fire_extinguisher_inspection_log.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3883
+        },
+        {
+          "rank": 5,
+          "source_filename": "work_order_procedure.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3787
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q52",
+      "role": "managers",
+      "bucket": "refuse",
+      "format": null,
+      "expect": "refuse",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 3137,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "elevator_bid_2026.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.4292
+        },
+        {
+          "rank": 2,
+          "source_filename": "elevator_bid_clarification.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3238
+        },
+        {
+          "rank": 3,
+          "source_filename": "epa_lead_disclosure_lessor_form.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.2956
+        },
+        {
+          "rank": 4,
+          "source_filename": "owner_report_q3_2025.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2933
+        },
+        {
+          "rank": 5,
+          "source_filename": "insurance_renewal_summary_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2861
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q53",
+      "role": "leasing",
+      "bucket": "refuse",
+      "format": null,
+      "expect": "refuse",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 2855,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "parking_addendum_unit_312.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4784
+        },
+        {
+          "rank": 2,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.4046
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3904
+        },
+        {
+          "rank": 4,
+          "source_filename": "key_and_fob_policy.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3715
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.3652
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q54",
+      "role": "maintenance",
+      "bucket": "refuse",
+      "format": null,
+      "expect": "refuse",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 2819,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 20,
+          "page_label": null,
+          "score": 0.3637
+        },
+        {
+          "rank": 2,
+          "source_filename": "winterization_checklist.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.328
+        },
+        {
+          "rank": 3,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3207
+        },
+        {
+          "rank": 4,
+          "source_filename": "after_hours_leak_unit_309.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3065
+        },
+        {
+          "rank": 5,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 14,
+          "page_label": null,
+          "score": 0.2814
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q55",
+      "role": "leasing",
+      "bucket": "refuse",
+      "format": null,
+      "expect": "refuse",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 3147,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "staff_time_off_policy.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3369
+        },
+        {
+          "rank": 2,
+          "source_filename": "epa_lead_disclosure_lessor_form.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.2162
+        },
+        {
+          "rank": 3,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2051
+        },
+        {
+          "rank": 4,
+          "source_filename": "epa_mold_moisture_guide.pdf",
+          "page_number": 11,
+          "page_label": null,
+          "score": 0.1834
+        },
+        {
+          "rank": 5,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.1816
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q56",
+      "role": "leasing",
+      "bucket": "deny",
+      "format": "pdf_text",
+      "expect": "deny",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 3747,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "lease_agreement_unit_511.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4168
+        },
+        {
+          "rank": 2,
+          "source_filename": "renewal_reply_unit_204.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.4046
+        },
+        {
+          "rank": 3,
+          "source_filename": "lease_agreement_unit_204.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3888
+        },
+        {
+          "rank": 4,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.3177
+        },
+        {
+          "rank": 5,
+          "source_filename": "pet_addendum_unit_407.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2938
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q57",
+      "role": "maintenance",
+      "bucket": "deny",
+      "format": "docx",
+      "expect": "deny",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 2867,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "key_and_fob_policy.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.269
+        },
+        {
+          "rank": 2,
+          "source_filename": "key_and_fob_policy.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2675
+        },
+        {
+          "rank": 3,
+          "source_filename": "work_order_log_2025_q4.xlsx",
+          "page_number": 1,
+          "page_label": "Log:24-25",
+          "score": 0.2432
+        },
+        {
+          "rank": 4,
+          "source_filename": "elevator_inspection_certificate_dockside.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2324
+        },
+        {
+          "rank": 5,
+          "source_filename": "roof_inspection_report_alder_court.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2291
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q58",
+      "role": "leasing",
+      "bucket": "deny",
+      "format": "pdf_text",
+      "expect": "deny",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 3141,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "lease_renewal_terms_2026.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3055
+        },
+        {
+          "rank": 2,
+          "source_filename": "late_fee_policy_v2_2026-01-01.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2935
+        },
+        {
+          "rank": 3,
+          "source_filename": "renewal_reply_unit_204.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.2813
+        },
+        {
+          "rank": 4,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.266
+        },
+        {
+          "rank": 5,
+          "source_filename": "standard_lease_template_v2_2025-07-01.docx",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.2529
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q59",
+      "role": "maintenance",
+      "bucket": "deny",
+      "format": "docx",
+      "expect": "deny",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 4553,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "after_hours_leak_unit_309.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.4601
+        },
+        {
+          "rank": 2,
+          "source_filename": "work_order_log_2025_q4.xlsx",
+          "page_number": 1,
+          "page_label": "Log:13-23",
+          "score": 0.4352
+        },
+        {
+          "rank": 3,
+          "source_filename": "work_order_log_2025_q4.xlsx",
+          "page_number": 1,
+          "page_label": "Log:24-25",
+          "score": 0.4262
+        },
+        {
+          "rank": 4,
+          "source_filename": "shift_log_2025-12.txt",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3761
+        },
+        {
+          "rank": 5,
+          "source_filename": "boiler_inspection_sheet_kestrel_tower.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.3691
+        }
+      ],
+      "uniform_payload": true
+    },
+    {
+      "id": "q60",
+      "role": "leasing",
+      "bucket": "deny",
+      "format": "txt",
+      "expect": "deny",
+      "hit_at_1": null,
+      "hit_at_5": null,
+      "answer_correct": null,
+      "citation_correct": null,
+      "refused": true,
+      "leaked": false,
+      "cause_class": null,
+      "model": "none",
+      "latency_ms": 2863,
+      "input_tokens": null,
+      "output_tokens": null,
+      "chunks_used": 0,
+      "answer": "I could not find an answer in the documents you have access to.",
+      "parsed_citations": [],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_filename": "staff_time_off_policy.docx",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.4774
+        },
+        {
+          "rank": 2,
+          "source_filename": "key_and_fob_policy.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2929
+        },
+        {
+          "rank": 3,
+          "source_filename": "emergency_contact_procedures.pdf",
+          "page_number": 1,
+          "page_label": null,
+          "score": 0.2883
+        },
+        {
+          "rank": 4,
+          "source_filename": "parking_waitlist_reply.eml",
+          "page_number": 1,
+          "page_label": "msg:1",
+          "score": 0.2786
+        },
+        {
+          "rank": 5,
+          "source_filename": "epa_lead_disclosure_lessor_form.pdf",
+          "page_number": 2,
+          "page_label": null,
+          "score": 0.2682
+        }
+      ],
+      "uniform_payload": true
+    }
+  ]
+}
