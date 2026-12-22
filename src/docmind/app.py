@@ -64,8 +64,9 @@ def create_app() -> FastAPI:
     app.include_router(health.router, tags=["health"])
     app.include_router(auth.router, prefix="/api", tags=["auth"])
     # Field mode ingests only through the field-ingest CLI, so upload and
-    # the per-owner document list are not mounted at all (404).
-    if not settings.field_mode:
+    # the per-owner document list are not mounted at all (404). The same with
+    # the Anthropic backend: an uploaded file is not proven synthetic.
+    if not settings.field_mode and settings.model_backend != "anthropic":
         app.include_router(upload.router, prefix="/api", tags=["upload"])
     app.include_router(query.router, prefix="/api", tags=["query"])
     app.include_router(ask.router, prefix="/api", tags=["ask"])

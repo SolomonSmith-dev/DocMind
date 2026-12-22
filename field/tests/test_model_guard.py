@@ -223,7 +223,11 @@ def test_anthropic_backend_boot_exits_nonzero_on_guard_failure_regardless_of_fie
             with pytest.raises(SyntheticCorpusGuardError, match="missing"):
                 boot(ingested, collection="no_such_collection")
             # Positive control: the matching manifest and collection boot.
-            assert boot(ingested).state.settings.model_backend == "anthropic"
+            app = boot(ingested)
+            assert app.state.settings.model_backend == "anthropic"
+            # No upload route with this backend: an upload is not synthetic.
+            assert "/api/upload" not in app.openapi()["paths"]
+            assert "/api/ask" in app.openapi()["paths"]
 
     # A real process: nothing listens on port 0, so Chroma runs in memory
     # with no collection. The import of the app fails and the exit is not 0.
