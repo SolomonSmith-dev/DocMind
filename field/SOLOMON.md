@@ -238,3 +238,28 @@ The cold-start rehearsal. A fresh agent follows only `field/handover/RUNBOOK.md`
 17. In the live folder, run `docker compose -f docker-compose.field.yml --env-file .env.field up -d`. Run the `ps` command until all 4 show `healthy`. Run the doctor command. Expect: all checks passed, exit code `0`.
 
 Blocked until done: the T15 README line that says the drills and the rehearsal ran. The build goes on without it.
+
+## 8. Rebuild the web image and check the new screens (T14b, about 20 minutes, an estimate)
+
+No agent can reach the home server, so you run these steps. The new screens are built and tested on the Mac mini with a mocked API. The web image was not rebuilt and nothing here has run on the server yet.
+
+Do block 8 before block 7. Block 7, step 2, rebuilds only `api`. It would leave the old `web` image, so the doctor drills would run against the old screens.
+
+Rules for the whole block:
+
+- The rules of block 6 apply: run on the server from the repo root, keep `--env-file .env.field`, never use `-v` on `down`, add `sudo` if `docker` needs it.
+- Start only after block 6 is done.
+- Tell the build lead the result of each step, one line each: the step number and the line you saw.
+
+1. Run `free -m`. Expect: the `used` number in the `Mem:` row is under 5500. If it is not, stop and tell the build lead.
+2. Run `docker compose -f docker-compose.field.yml --env-file .env.field up -d --build api web`. Expect: the `api` and `web` containers are rebuilt and started. `chromadb` and `keycloak` are not touched.
+3. Run `docker compose -f docker-compose.field.yml --env-file .env.field ps`. Run it again every 30 seconds until `web`, `api`, `chromadb` and `keycloak` all show `healthy` (up to 5 minutes). Expect: 4 services, all `healthy`.
+4. Run `free -m`. Expect: the `used` number in the `Mem:` row is under 5500.
+5. From a browser on the tailnet, open `https://<TAILSCALE_FQDN>/` and sign in as `maya.chen`. Expect: the new design (a serif title, a green accent, a frame inside a frame), with the tabs `Ask` and `Ingest Report` under the top bar.
+6. On the `Ask` tab, ask one question about the rent increase for a unit. Expect: a `managers` chip, the model name and the confidence, then a `Sources` list with one card per citation, then the answer. A spreadsheet citation shows a label such as `RentRoll:2-11` and an email shows `msg:1`. No label has a `p.` in front of a sheet range or a message.
+7. Click `Ingest Report`. Expect: 6 count blocks (`pdf_text`, `pdf_scan`, `docx`, `eml`, `xlsx`, `txt`), the ledger table, the `Failures` and `ACL conflicts` lists. The numbers match the report that `field-ingest` wrote, and the `all` row equals the sum of the rows above it. If the screen says `No ingest report found`, run `field-ingest` and tell the build lead.
+8. Ask one question that the documents cannot answer, such as the salary of the property manager. Expect: the refusal text in grey on a quiet background, with no red and no `(low)` mark.
+9. Sign out. Sign in as `devon.brooks`. Expect: the `Ask` tab only. The `Ingest Report` tab is not there. A question still gets an answer or the refusal text. The 403 on the report route is covered by `field/tests/test_report.py` and has no step here.
+10. Sign out. Tell the build lead the result of each step that did not match, and add the 2 `used` numbers from steps 1 and 4.
+
+Blocked until done: the T15 README line that says the new screens ran on the server. The build goes on without it.

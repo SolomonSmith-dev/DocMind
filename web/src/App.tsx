@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { MouseEvent, useEffect, useState } from "react";
 import {
   AuthConfig,
   Principal,
@@ -11,6 +11,7 @@ import {
 } from "./api";
 import AskPanel from "./components/AskPanel";
 import DocumentList from "./components/DocumentList";
+import IngestReport from "./components/IngestReport";
 import Login from "./components/Login";
 import Upload from "./components/Upload";
 import { completeLogin, getCurrentToken, signout, subscribeTokenEvents } from "./oidc";
@@ -22,6 +23,7 @@ export default function App() {
   // Field mode only: undefined while the token is checked, null when signed out.
   const [principal, setPrincipal] = useState<Principal | null | undefined>(undefined);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [activeTab, setActiveTab] = useState<"ask" | "ingest">("ask");
 
   useEffect(() => {
     fetchAuthConfig()
@@ -74,6 +76,7 @@ export default function App() {
 
   function handleSignOut() {
     logout();
+    setActiveTab("ask");
     if (fieldMode && authConfig) {
       setPrincipal(null);
       // Local sign-out is already done; ending the Keycloak session is best effort.
@@ -83,16 +86,35 @@ export default function App() {
     }
   }
 
+  const role = principal?.role ?? "local";
+  const isManager = principal?.role === "managers";
+  const tab = (name: "ask" | "ingest") => ({
+    href: `#${name}`,
+    role: "tab",
+    "aria-selected": activeTab === name,
+    onClick: (e: MouseEvent) => {
+      e.preventDefault();
+      setActiveTab(name);
+    },
+  });
+
   return (
     <div style={styles.root}>
-      <header style={styles.header}>
+      <header className="app-bar" style={styles.header}>
         <span style={styles.logo}>DocMind</span>
         <button style={styles.logoutBtn} onClick={handleSignOut}>
           Sign out
         </button>
       </header>
 
-      <main style={styles.main}>
+      {fieldMode && (
+        <nav className="tabs" role="tablist" aria-label="Sections">
+          <a {...tab("ask")}>Ask</a>
+          {isManager && <a {...tab("ingest")}>Ingest Report</a>}
+        </nav>
+      )}
+
+      <main className="app-main" style={styles.main}>
         {!fieldMode && (
           <div style={styles.left}>
             <Upload onUploaded={() => setRefreshKey((k) => k + 1)} />
@@ -100,47 +122,43 @@ export default function App() {
           </div>
         )}
         <div style={styles.right}>
-          <AskPanel />
+          <div hidden={activeTab !== "ask"}>
+            <AskPanel role={role} />
+          </div>
+          {activeTab === "ingest" && isManager && <IngestReport />}
         </div>
       </main>
-
-      {/* Keyframe for spinner */}
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
   root: { minHeight: "100vh", display: "flex", flexDirection: "column" },
-  loading: { padding: "2rem", color: "#64748b", fontSize: 14 },
+  loading: { padding: "var(--space-4)", color: "var(--text-2)", fontSize: "var(--text-sm)" },
   header: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: "14px 24px",
-    background: "#fff",
-    borderBottom: "1px solid #e2e8f0",
+    background: "var(--surface)",
+    borderBottom: "1px solid var(--border)",
     position: "sticky",
     top: 0,
     zIndex: 10,
   },
-  logo: { fontSize: 20, fontWeight: 700 },
+  logo: { fontFamily: "var(--font-display)", fontSize: "var(--text-lg)", fontWeight: 600 },
   logoutBtn: {
-    padding: "6px 14px",
+    minHeight: 44,
+    padding: "var(--space-1) var(--space-2)",
     background: "none",
-    border: "1px solid #e2e8f0",
-    borderRadius: 6,
+    border: "1px solid var(--border-strong)",
+    borderRadius: "calc(var(--radius) / 2)",
     cursor: "pointer",
-    fontSize: 13,
-    color: "#64748b",
+    fontSize: "var(--text-sm)",
+    color: "var(--text-2)",
   },
   main: {
     display: "flex",
-    gap: "2rem",
-    padding: "2rem 2rem",
-    maxWidth: 1100,
-    margin: "0 auto",
-    width: "100%",
+    gap: "var(--space-4)",
     flexWrap: "wrap",
   },
   left: { flex: "0 0 340px", minWidth: 280 },

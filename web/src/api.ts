@@ -122,6 +122,7 @@ export interface Citation {
   page_number: number;
   source_filename: string;
   text_snippet: string;
+  page_label?: string | null;
 }
 
 export interface AskResult {
@@ -132,6 +133,19 @@ export interface AskResult {
   confidence: number;
   low_confidence: boolean;
   session_id: string | null;
+  refused?: boolean;
+}
+
+// HTTP 401, 403 and 503 are failures of the system, not of the question: they start with "FAIL: ".
+async function failure(res: Response, fallback: string): Promise<Error> {
+  const err = await res.json().catch(() => ({}));
+  const message = err.detail ?? `${fallback} (${res.status})`;
+  return new Error([401, 403, 503].includes(res.status) ? `FAIL: ${message}` : message);
+}
+
+// The one place that decides where kola ink may go: an error that starts with "FAIL:".
+export function errorColor(message: string): string {
+  return message.startsWith("FAIL:") ? "var(--pigment-kola)" : "var(--text)";
 }
 
 export async function askQuestion(
@@ -143,9 +157,37 @@ export async function askQuestion(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, session_id: sessionId }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail ?? `Request failed (${res.status})`);
-  }
+  if (!res.ok) throw await failure(res, "Request failed");
+  return res.json();
+}
+
+export interface FormatCounts {
+  found: number;
+  parsed: number;
+  ocr: number;
+  deduped: number;
+  superseded: number;
+  failed: number;
+}
+
+export interface IngestReportData {
+  run_id: string;
+  totals: {
+    found: number;
+    parsed: number;
+    ocr_applied: number;
+    deduped_skipped: number;
+    superseded_flagged: number;
+    failed: number;
+  };
+  by_format: Record<string, FormatCounts>;
+  acl_conflicts: { paths: string[]; resolved_groups: string[] }[];
+  failures: { rel_path: string; format: string; reason_code: string; detail: string }[];
+}
+
+export async function fetchIngestReport(): Promise<IngestReportData> {
+  const res = await authFetch(`${BASE}/api/field/ingest-report`);
+  if (res.status === 404) throw new Error("No ingest report found. Run field-ingest.");
+  if (!res.ok) throw await failure(res, "Report request failed");
   return res.json();
 }
