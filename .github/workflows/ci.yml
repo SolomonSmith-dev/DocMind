@@ -22,11 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # test_readme_drift.py diffs against origin/main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install ".[dev]"
       - run: pytest -v
+      - run: python field/eval/check_readme_drift.py
 
   heldout-once:
     runs-on: ubuntu-latest

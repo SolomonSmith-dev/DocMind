@@ -42,6 +42,10 @@ field/corpus/files/
 field/deploy/keycloak/.rendered/
 field_data/
 
+# Field demo: the fallback recording stays outside git
+field/demo/*.mp4
+field/demo/*.mov
+
 # Frontend build artifacts
 web/node_modules/
 web/dist/

@@ -263,3 +263,17 @@ Rules for the whole block:
 10. Sign out. Tell the build lead the result of each step that did not match, and add the 2 `used` numbers from steps 1 and 4.
 
 Blocked until done: the T15 README line that says the new screens ran on the server. The build goes on without it.
+
+## 9. Confirm the README intro and record the demo (T15, about 45 minutes, an estimate)
+
+The README section, the demo script and the pull request text are written. No agent recorded a take, and no agent timed the script.
+
+1. Open `README.md`, section "DocMind Field: Harbor Ridge". Read the first paragraph. It is in your voice and it goes out under your name. Expect: each sentence is true and you would sign it. The words "their hardware" are there, and nothing has run on the home server until block 6 is done. Tell the build lead "paragraph is fine", or give the sentence to change.
+2. Do the "Before you record" list of `field/demo/SCRIPT.md`. It needs blocks 6, 8 and 7 of this file.
+3. Record take 1 with `field/demo/SCRIPT.md` and a timer. Expect: the take ends at 5:00 or before.
+4. Do the "After each take" steps of the script. Then record take 2. Expect: the take ends at 5:00 or before.
+5. Keep the recording in `field/demo/` as `.mp4` or `.mov`. Git ignores both file types there. Send the recording to nobody until you decide to.
+6. Tell the build lead the 2 times and each beat that ran long.
+7. After you have done block 2, tell the build lead the number of questions that you read. The build lead then changes the line "Human-reviewed gold questions: 0 of 60 so far" in `README.md`.
+
+Blocked until done: the README intro paragraph is a draft until step 1 is done. Steps 2 to 6 block only the demo recording. Step 7 blocks only the human-reviewed count in the README.
