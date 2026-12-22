@@ -69,6 +69,11 @@ def create_app() -> FastAPI:
         app.include_router(upload.router, prefix="/api", tags=["upload"])
     app.include_router(query.router, prefix="/api", tags=["query"])
     app.include_router(ask.router, prefix="/api", tags=["ask"])
+    if settings.field_mode:
+        # Lazy: an install without field mode never loads field.api.
+        from field import api as field_api
+
+        app.include_router(field_api.router, prefix="/api", tags=["field"])
 
     return app
 

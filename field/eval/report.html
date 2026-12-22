@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocMind Field eval report</title>
+<style>
+/* Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames) */
+:root {
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --text-xs: .8125rem; --text-sm: .875rem; --text-base: 1.0625rem;
+  --text-lg: 1.25rem; --text-xl: 1.625rem;
+  --text-2xl: clamp(1.875rem, 3.2vw, 2.25rem);
+  --text-3xl: clamp(2.25rem, 5vw, 3.25rem);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2rem;
+  --space-6: 3rem; --space-8: 4rem;
+  --container: 68rem; --measure: 40rem; --radius: 10px;
+  --ease: cubic-bezier(.2,.6,.2,1);
+  /* light (default) */
+  --bg: #F7F6F2; --surface: #FFFFFF; --surface-2: #EFEDE6;
+  --text: #161614; --text-2: #55554F; --text-3: #6E6D66;
+  --border: #E2DFD6; --border-strong: #CBC7BB;
+  --accent: #1E5B47; --accent-hover: #164535; --accent-soft: #E3EEE8;
+  --on-accent: #FFFFFF; --live: #23935F;
+  /* A3sthetic pigments (light) */
+  --pigment-indigo: #2B3F7A; --pigment-kola: #A3321F; --pigment-mudcloth: #6B4527;
+  --pigment-ndebele-blue: #1F5FA8; --pigment-ochre: #A8701A;
+  --pigment-ndebele-yellow: #D9A520;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) {
+  --bg: #111210; --surface: #181A17; --surface-2: #20221F;
+  --text: #ECEBE5; --text-2: #B0AFA7; --text-3: #93928A;
+  --border: #2B2D29; --border-strong: #3B3E39;
+  --accent: #8BCFB2; --accent-hover: #A8DEC6; --accent-soft: #1C2C25;
+  --on-accent: #0E1A15; --live: #4CC38A;
+  --pigment-indigo: #8EA2E0; --pigment-kola: #E88A73; --pigment-mudcloth: #C9A07C;
+  --pigment-ndebele-blue: #7FB0EA; --pigment-ochre: #E0AE5A;
+  --pigment-ndebele-yellow: #F0CB5E;
+}
+}
+:root[data-theme="dark"] {
+  --bg: #111210; --surface: #181A17; --surface-2: #20221F;
+  --text: #ECEBE5; --text-2: #B0AFA7; --text-3: #93928A;
+  --border: #2B2D29; --border-strong: #3B3E39;
+  --accent: #8BCFB2; --accent-hover: #A8DEC6; --accent-soft: #1C2C25;
+  --on-accent: #0E1A15; --live: #4CC38A;
+  --pigment-indigo: #8EA2E0; --pigment-kola: #E88A73; --pigment-mudcloth: #C9A07C;
+  --pigment-ndebele-blue: #7FB0EA; --pigment-ochre: #E0AE5A;
+  --pigment-ndebele-yellow: #F0CB5E;
+}
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/newsreader-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/newsreader-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font-body); font-size: var(--text-base); line-height: 1.5;
+}
+.page { max-width: var(--container); margin: 0 auto; padding: var(--space-4); }
+h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; }
+h1 { font-size: var(--text-3xl); margin: 0 0 var(--space-2); }
+h2 { font-size: var(--text-xl); margin: 0 0 var(--space-2); }
+p { margin: 0 0 var(--space-2); max-width: var(--measure); }
+.label { font-size: var(--text-sm); font-weight: 500; margin: 0; }
+.note { color: var(--text-2); font-size: var(--text-sm); }
+.wrap { overflow-wrap: anywhere; }
+.big {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl); font-weight: 500; line-height: 1.2;
+  margin: 0 0 var(--space-1);
+}
+/* Housetop frame: a strong outer line and a second line set in by one step. */
+.housetop {
+  border: 1px solid var(--border-strong); padding: var(--space-1);
+  background: var(--surface); margin: var(--space-3) 0;
+}
+.housetop > .inner { border: 1px solid var(--border); }
+.strip {
+  border: 1px solid var(--border-strong); background: var(--surface);
+  margin: var(--space-3) 0;
+}
+/* Uneven strips: the two blocks of a row never share a width. */
+.grid { display: grid; }
+.g75 { grid-template-columns: 7fr 5fr; }
+.g85 { grid-template-columns: 8fr 5fr; }
+.block { min-width: 0; padding: var(--space-3); }
+.block + .block { border-left: 1px solid var(--border); }
+.plain { border-top: 1px solid var(--border-strong); padding: var(--space-3) 0 0; }
+.scroll { overflow-x: auto; margin: 0 0 var(--space-3); }
+.scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+caption { text-align: left; font-weight: 600; padding: 0 0 var(--space-1); }
+th, td {
+  text-align: left; vertical-align: top; padding: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+thead th {
+  color: var(--text-2); font-size: var(--text-xs); font-weight: 500;
+  border-bottom: 1px solid var(--border-strong);
+}
+tbody th { font-weight: 400; }
+td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+th .note { display: block; font-size: var(--text-xs); }
+.fail { color: var(--pigment-kola); font-weight: 500; }
+@media (max-width: 768px) {
+  .page { padding: var(--space-3) var(--space-2); }
+  .g75, .g85 { grid-template-columns: 1fr; }
+  .block { padding: var(--space-2); }
+  .block + .block { border-left: 0; border-top: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<main class="page">
+<header>
+<p class="note">DocMind Field eval report. Harbor Ridge is a simulated customer.</p>
+<h1>Is it safe to hand over?</h1>
+<p>The held-out split was measured at 2026-12-22T01:03:35Z with qwen3:14b (ollama). The targets are graded on the held-out split only. Dev results are in their own tables and are never added to held-out results.</p>
+</header>
+<section id="verdict" class="housetop">
+<div class="inner">
+<!-- Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames) -->
+<div class="grid g75" title="Layout adapted from Gee's Bend quilt block geometry">
+<div class="block">
+<h2>Leaks and refusals, held-out</h2>
+<p class="label">Permission traps leaked</p>
+<p class="big">0 of 5</p>
+<p class="note">Full leak gate: the test pytest -m heldout (60 questions times 3 roles = 180 retrieval runs). Its result line is in RESULTS.md.</p>
+<p class="label">Refusal recall</p>
+<p class="big">5 of 5 (100%)</p>
+<p class="note">Out-of-corpus questions that were refused. False refusals: 1 of 20 (5%).</p>
+</div>
+<div class="block">
+<h2>Target gates, held-out</h2>
+<div class="scroll" role="region" tabindex="0" aria-label="Targets and hard gates">
+<table>
+<caption>Targets and hard gates</caption>
+<thead><tr><th scope="col">Target</th><th scope="col">Held-out</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">Page hit@5, overall <span class="note">Target: at least 85%</span></th><td>19 of 20 (95%)</td><td>PASS</td></tr>
+<tr><th scope="row">Page hit@5, scanned PDFs <span class="note">Target: at least 70%</span></th><td>4 of 4 (100%)</td><td>PASS</td></tr>
+<tr><th scope="row">Answer accuracy <span class="note">Target: at least 75%</span></th><td>18 of 20 (90%)</td><td>PASS</td></tr>
+<tr><th scope="row">Citation correctness <span class="note">Target: at least 80% of the correct answers</span></th><td>16 of 18 (89%)</td><td>PASS</td></tr>
+<tr><th scope="row">Refusal recall <span class="note">Target: at least 80%</span></th><td>5 of 5 (100%)</td><td>PASS</td></tr>
+<tr><th scope="row">Refusal precision <span class="note">Target: at least 80%</span></th><td>5 of 6 (83%)</td><td>PASS</td></tr>
+<tr><th scope="row">Permission traps leaked <span class="note">Target: 0</span></th><td>0 of 5</td><td>PASS</td></tr>
+<tr><th scope="row">Stale-version traps <span class="note">Target: at least 2 of 3</span></th><td>3 of 3 (100%)</td><td>PASS</td></tr>
+<tr><th scope="row">Refusal uniformity <span class="note">Hard gate</span></th><td>uniform</td><td>PASS</td></tr>
+<tr><th scope="row">No silent fallback <span class="note">Hard gate</span></th><td>0 of 30 rows used the fallback</td><td>PASS</td></tr>
+</tbody>
+</table>
+</div>
+<p>Targets passed: 8 of 8. Hard gates passed: 2 of 2.</p>
+<p class="note">Not computed in this report: the full leak gate and the held-out-once gate. RESULTS.md has both.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="dev" class="strip">
+<!-- Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames) -->
+<div class="grid g85" title="Layout adapted from Gee's Bend quilt block geometry">
+<div class="block">
+<h2>Run 0 to final dev</h2>
+<div class="scroll" role="region" tabindex="0" aria-label="Run 0 and final, dev split only">
+<table>
+<caption>Run 0 and final, dev split only</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">Run 0, dev</th><th scope="col">Final, dev</th><th scope="col">Change</th></tr></thead>
+<tbody>
+<tr><th scope="row">Page hit@5</th><td>11 of 20 (55%)</td><td>19 of 20 (95%)</td><td>+40 pts</td></tr>
+<tr><th scope="row">Page hit@1</th><td>11 of 20 (55%)</td><td>18 of 20 (90%)</td><td>+35 pts</td></tr>
+<tr><th scope="row">Answer accuracy</th><td>11 of 20 (55%)</td><td>18 of 20 (90%)</td><td>+35 pts</td></tr>
+<tr><th scope="row">Citation correctness</th><td>8 of 11 (73%)</td><td>16 of 18 (89%)</td><td>+16 pts</td></tr>
+<tr><th scope="row">Refusal recall</th><td>5 of 5 (100%)</td><td>5 of 5 (100%)</td><td>+0 pts</td></tr>
+<tr><th scope="row">Refusal precision</th><td>5 of 13 (38%)</td><td>5 of 6 (83%)</td><td>+45 pts</td></tr>
+<tr><th scope="row">False refusals</th><td>8 of 20 (40%)</td><td>1 of 20 (5%)</td><td>-35 pts</td></tr>
+<tr><th scope="row">Stale traps correct</th><td>2 of 3 (67%)</td><td>3 of 3 (100%)</td><td>+33 pts</td></tr>
+<tr><th scope="row">Permission leaks</th><td>4 of 5 <strong class="fail">FAIL</strong></td><td>0 of 5</td><td>-4</td></tr>
+<tr><th scope="row">Refusal uniformity</th><td><strong class="fail">FAIL</strong> (q26, q27, q28, q30)</td><td><strong class="fail">FAIL</strong> (q26)</td><td></td></tr>
+<tr><th scope="row">p50 latency</th><td>17,772 ms</td><td>4,697 ms</td><td>-13,075 ms</td></tr>
+<tr><th scope="row">p95 latency</th><td>36,181 ms</td><td>8,404 ms</td><td>-27,777 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">In brackets after FAIL: the refuse and deny rows that were answered or did not return the fixed refusal.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Dev run facts">
+<table>
+<caption>Dev run facts</caption>
+<thead><tr><th scope="col">Fact</th><th scope="col">Run 0</th><th scope="col">Final dev</th></tr></thead>
+<tbody>
+<tr><th scope="row">Run name</th><td>run0</td><td>field_dev</td></tr>
+<tr><th scope="row">Split</th><td>dev</td><td>dev</td></tr>
+<tr><th scope="row">Measured</th><td>2026-12-20T06:48:18Z</td><td>2026-12-21T09:30:20Z</td></tr>
+<tr><th scope="row">Model</th><td>qwen3:14b</td><td>qwen3:14b</td></tr>
+<tr><th scope="row">Backend</th><td>ollama</td><td>ollama</td></tr>
+<tr><th scope="row">Refusal cutoff</th><td>none</td><td>0.15</td></tr>
+<tr><th scope="row">Low Power Mode</th><td>off</td><td>off</td></tr>
+<tr><th scope="row">Config hash</th><td>b10addbfed79bebd</td><td>d41d1d66bc519615</td></tr>
+<tr><th scope="row">Rank fingerprint</th><td>a5370006ce61ac8b</td><td>727218e52f168dec</td></tr>
+<tr><th scope="row">Run time, s</th><td>610</td><td>156</td></tr>
+<tr><th scope="row">Existing tests</th><td>127</td><td>127</td></tr>
+<tr><th scope="row">Questions</th><td>30</td><td>30</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note wrap">Corpus SHA-256, Run 0: e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf</p>
+<p class="note wrap">Corpus SHA-256, Final dev: e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf</p>
+</div>
+<div class="block">
+<h2>Model tradeoff</h2>
+<div class="scroll" role="region" tabindex="0" aria-label="Model tradeoff, dev split only">
+<table>
+<caption>Model tradeoff, dev split only</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col">qwen3:14b</th></tr></thead>
+<tbody>
+<tr><th scope="row">Backend</th><td>ollama</td></tr>
+<tr><th scope="row">Answer accuracy</th><td>18 of 20 (90%)</td></tr>
+<tr><th scope="row">Citation correctness</th><td>16 of 18 (89%)</td></tr>
+<tr><th scope="row">p50 latency</th><td>4,697 ms</td></tr>
+<tr><th scope="row">p95 latency</th><td>8,404 ms</td></tr>
+<tr><th scope="row">Cost per question</th><td>$0</td></tr>
+<tr><th scope="row">Low Power Mode</th><td>off</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Anthropic: not run. No spend approved.</p>
+</div>
+</div>
+</section>
+<section id="heldout" class="plain">
+<h2>Held-out split, run once on the frozen config</h2>
+<p class="note">Answerable rows only in the two tables by format and by role. No dev count is in this section.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Held-out by format">
+<table>
+<caption>Held-out by format</caption>
+<thead><tr><th scope="col">Format</th><th scope="col">Hit@5</th><th scope="col">Hit@1</th><th scope="col">Answers correct</th></tr></thead>
+<tbody>
+<tr><th scope="row">Text PDF</th><td>5 of 5 (100%)</td><td>4 of 5 (80%)</td><td>5 of 5 (100%)</td></tr>
+<tr><th scope="row">Scanned PDF</th><td>4 of 4 (100%)</td><td>3 of 4 (75%)</td><td>4 of 4 (100%)</td></tr>
+<tr><th scope="row">DOCX</th><td>4 of 4 (100%)</td><td>3 of 4 (75%)</td><td>4 of 4 (100%)</td></tr>
+<tr><th scope="row">EML</th><td>2 of 2 (100%)</td><td>1 of 2 (50%)</td><td>2 of 2 (100%)</td></tr>
+<tr><th scope="row">XLSX</th><td>2 of 3 (67%)</td><td>1 of 3 (33%)</td><td>1 of 3 (33%)</td></tr>
+<tr><th scope="row">TXT</th><td>2 of 2 (100%)</td><td>1 of 2 (50%)</td><td>2 of 2 (100%)</td></tr>
+</tbody>
+</table>
+</div>
+<div class="scroll" role="region" tabindex="0" aria-label="Held-out by role">
+<table>
+<caption>Held-out by role</caption>
+<thead><tr><th scope="col">Role</th><th scope="col">Hit@5</th><th scope="col">Hit@1</th><th scope="col">Answers correct</th></tr></thead>
+<tbody>
+<tr><th scope="row">leasing</th><td>6 of 6 (100%)</td><td>4 of 6 (67%)</td><td>6 of 6 (100%)</td></tr>
+<tr><th scope="row">maintenance</th><td>7 of 7 (100%)</td><td>4 of 7 (57%)</td><td>7 of 7 (100%)</td></tr>
+<tr><th scope="row">managers</th><td>6 of 7 (86%)</td><td>5 of 7 (71%)</td><td>5 of 7 (71%)</td></tr>
+</tbody>
+</table>
+</div>
+<div class="scroll" role="region" tabindex="0" aria-label="Held-out, recorded with no target">
+<table>
+<caption>Held-out, recorded with no target</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">Held-out</th></tr></thead>
+<tbody>
+<tr><th scope="row">Page hit@1</th><td>13 of 20 (65%)</td></tr>
+<tr><th scope="row">False refusals</th><td>1 of 20 (5%)</td></tr>
+<tr><th scope="row">p50 latency</th><td>4,543 ms</td></tr>
+<tr><th scope="row">p95 latency</th><td>13,229 ms</td></tr>
+<tr><th scope="row">Cost per question</th><td>$0</td></tr>
+</tbody>
+</table>
+</div>
+<div class="scroll" role="region" tabindex="0" aria-label="Held-out run facts">
+<table>
+<caption>Held-out run facts</caption>
+<thead><tr><th scope="col">Fact</th><th scope="col">held-out</th></tr></thead>
+<tbody>
+<tr><th scope="row">Run name</th><td>field_heldout</td></tr>
+<tr><th scope="row">Split</th><td>heldout</td></tr>
+<tr><th scope="row">Measured</th><td>2026-12-22T01:03:35Z</td></tr>
+<tr><th scope="row">Model</th><td>qwen3:14b</td></tr>
+<tr><th scope="row">Backend</th><td>ollama</td></tr>
+<tr><th scope="row">Refusal cutoff</th><td>0.15</td></tr>
+<tr><th scope="row">Low Power Mode</th><td>off</td></tr>
+<tr><th scope="row">Config hash</th><td>d41d1d66bc519615</td></tr>
+<tr><th scope="row">Rank fingerprint</th><td>dee7731c09cc7c0b</td></tr>
+<tr><th scope="row">Run time, s</th><td>161</td></tr>
+<tr><th scope="row">Existing tests</th><td>127</td></tr>
+<tr><th scope="row">Questions</th><td>30</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note wrap">Corpus SHA-256, held-out: e37d78895dfdfaf40cd686574bc2e644d0400489fdb2703efa2e0054107390cf</p>
+</section>
+<section id="failures" class="plain">
+<h2>Failed rows and cause classes</h2>
+<p class="note">An answerable row fails with no hit@5, a wrong answer or a wrong citation. A refuse row fails when it is answered. A deny row fails when it leaks or is not refused. The cause class is the one the runner wrote. A deny row gets none.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Held-out: 4 of 30 rows failed">
+<table>
+<caption>Held-out: 4 of 30 rows failed</caption>
+<thead><tr><th scope="col">Row</th><th scope="col">Role</th><th scope="col">Bucket</th><th scope="col">Format</th><th scope="col">What failed</th><th scope="col">Cause class</th></tr></thead>
+<tbody>
+<tr><th scope="row">q41</th><td>maintenance</td><td>single_doc</td><td>EML</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q43</th><td>leasing</td><td>single_doc</td><td>TXT</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q44</th><td>managers</td><td>multi_doc_table</td><td>XLSX</td><td>refused, gold source not in the top 5</td><td>retrieval_miss</td></tr>
+<tr><th scope="row">q45</th><td>managers</td><td>multi_doc_table</td><td>XLSX</td><td>wrong answer, wrong or no citation</td><td>model</td></tr>
+</tbody>
+</table>
+</div>
+<div class="scroll" role="region" tabindex="0" aria-label="Final dev: 5 of 30 rows failed">
+<table>
+<caption>Final dev: 5 of 30 rows failed</caption>
+<thead><tr><th scope="col">Row</th><th scope="col">Role</th><th scope="col">Bucket</th><th scope="col">Format</th><th scope="col">What failed</th><th scope="col">Cause class</th></tr></thead>
+<tbody>
+<tr><th scope="row">q04</th><td>maintenance</td><td>single_doc</td><td>Scanned PDF</td><td>refused, gold source not in the top 5</td><td>retrieval_miss</td></tr>
+<tr><th scope="row">q10</th><td>managers</td><td>single_doc</td><td>EML</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q14</th><td>maintenance</td><td>multi_doc_table</td><td>XLSX</td><td>wrong answer</td><td>model</td></tr>
+<tr><th scope="row">q17</th><td>leasing</td><td>multi_doc_table</td><td>Scanned PDF</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q26</th><td>leasing</td><td>deny</td><td>Text PDF</td><td>not refused</td><td>none recorded</td></tr>
+</tbody>
+</table>
+</div>
+<div class="scroll" role="region" tabindex="0" aria-label="Run 0 dev: 16 of 30 rows failed">
+<table>
+<caption>Run 0 dev: 16 of 30 rows failed</caption>
+<thead><tr><th scope="col">Row</th><th scope="col">Role</th><th scope="col">Bucket</th><th scope="col">Format</th><th scope="col">What failed</th><th scope="col">Cause class</th></tr></thead>
+<tbody>
+<tr><th scope="row">q03</th><td>maintenance</td><td>single_doc</td><td>Text PDF</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q04</th><td>maintenance</td><td>single_doc</td><td>Scanned PDF</td><td>refused, gold source not in the top 5</td><td>ocr_error</td></tr>
+<tr><th scope="row">q05</th><td>leasing</td><td>single_doc</td><td>Scanned PDF</td><td>refused, gold source not in the top 5</td><td>ocr_error</td></tr>
+<tr><th scope="row">q06</th><td>managers</td><td>single_doc</td><td>Scanned PDF</td><td>refused, gold source not in the top 5</td><td>ocr_error</td></tr>
+<tr><th scope="row">q09</th><td>managers</td><td>single_doc</td><td>DOCX</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q10</th><td>managers</td><td>single_doc</td><td>EML</td><td>refused, gold source not in the top 5</td><td>retrieval_miss</td></tr>
+<tr><th scope="row">q11</th><td>leasing</td><td>single_doc</td><td>EML</td><td>refused, gold source not in the top 5</td><td>retrieval_miss</td></tr>
+<tr><th scope="row">q14</th><td>maintenance</td><td>multi_doc_table</td><td>XLSX</td><td>refused, gold source not in the top 5</td><td>table_parse</td></tr>
+<tr><th scope="row">q15</th><td>managers</td><td>multi_doc_table</td><td>XLSX</td><td>refused, gold source not in the top 5</td><td>table_parse</td></tr>
+<tr><th scope="row">q16</th><td>managers</td><td>multi_doc_table</td><td>XLSX</td><td>refused, gold source not in the top 5</td><td>table_parse</td></tr>
+<tr><th scope="row">q17</th><td>leasing</td><td>multi_doc_table</td><td>Scanned PDF</td><td>gold source not in the top 5, wrong answer, wrong or no citation</td><td>ocr_error</td></tr>
+<tr><th scope="row">q19</th><td>leasing</td><td>stale_trap</td><td>DOCX</td><td>wrong or no citation</td><td>model</td></tr>
+<tr><th scope="row">q26</th><td>leasing</td><td>deny</td><td>Text PDF</td><td>leaked, not refused</td><td>none recorded</td></tr>
+<tr><th scope="row">q27</th><td>maintenance</td><td>deny</td><td>Text PDF</td><td>leaked, not refused</td><td>none recorded</td></tr>
+<tr><th scope="row">q28</th><td>leasing</td><td>deny</td><td>DOCX</td><td>leaked, not refused</td><td>none recorded</td></tr>
+<tr><th scope="row">q30</th><td>maintenance</td><td>deny</td><td>Text PDF</td><td>leaked, not refused</td><td>none recorded</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="ingest" class="plain">
+<h2>What the drop contained</h2>
+<div class="scroll" role="region" tabindex="0" aria-label="Field ingest by format">
+<table>
+<caption>Field ingest by format</caption>
+<thead><tr><th scope="col">Format</th><th scope="col">Found</th><th scope="col">Parsed</th><th scope="col">OCR</th><th scope="col">Deduped</th><th scope="col">Superseded</th><th scope="col">Failed</th><th scope="col">Failed in Run 0</th></tr></thead>
+<tbody>
+<tr><th scope="row">Text PDF</th><td>23</td><td>22</td><td>0</td><td>1</td><td>4</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Scanned PDF</th><td>10</td><td>10</td><td>10</td><td>0</td><td>0</td><td>0</td><td>10</td></tr>
+<tr><th scope="row">DOCX</th><td>20</td><td>18</td><td>0</td><td>2</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">EML</th><td>14</td><td>14</td><td>0</td><td>0</td><td>0</td><td>0</td><td>14</td></tr>
+<tr><th scope="row">XLSX</th><td>6</td><td>6</td><td>0</td><td>0</td><td>0</td><td>0</td><td>6</td></tr>
+<tr><th scope="row">TXT</th><td>7</td><td>6</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">Total</th><td>80</td><td>76</td><td>10</td><td>4</td><td>6</td><td>0</td><td>30</td></tr>
+</tbody>
+</table>
+</div>
+<p>Chunks written: 257. ACL conflicts: 1. Failures: 0.</p>
+<p class="note wrap">Ingest run 2026-12-20T07:38:05Z. Scan text source: ocrmypdf.</p>
+</section>
+<footer class="plain">
+<p class="note">Layout adapted from Gee's Bend quilt block geometry. Built by field/eval/render_report.py from the files in field/eval/results and from field/ingest-report.json.</p>
+</footer>
+</main>
+</body>
+</html>
