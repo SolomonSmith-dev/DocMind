@@ -361,7 +361,7 @@ def test_local_demo_override_binds_loopback_only_and_marks_demo_values(services)
     local = yaml.safe_load(_text(LOCAL_COMPOSE))["services"]
     # The override opens no port and no host network. So the one host port of
     # the base file, on 127.0.0.1, is the only way in.
-    assert set(local) == {"api", "keycloak"}
+    assert set(local) == {"api", "keycloak", "ingest"}
     for service in local.values():
         assert not {"ports", "network_mode", "expose"} & set(service)
     ports = [port for service in services.values() for port in service.get("ports", [])]
@@ -383,6 +383,10 @@ def test_local_demo_override_binds_loopback_only_and_marks_demo_values(services)
     assert local["keycloak"]["volumes"] == [
         "./field/deploy/keycloak/.rendered/harbor-ridge-realm.local.json" + import_path
     ]
+    # The demo has its own data folder. It and a server stack in the same
+    # folder never read each other's manifest or ingest report.
+    assert local["api"]["volumes"] == ["./field_data/local-demo:/app/field_data:ro"]
+    assert local["ingest"] == {"volumes": ["./field_data/local-demo:/out"]}
 
     # Each password in the demo file is marked as a demo value, and the file
     # says so. The server path never names the demo file.
@@ -412,30 +416,48 @@ def test_local_demo_script_renders_a_localhost_realm_and_passes_both_files(tmp_p
     fake_docker = tmp_path / "bin" / "docker"
     # One log line for each call: the Compose project name, then the arguments.
     # The kcadm script of the password step has many lines, and only its first
-    # line is kept.
+    # line is kept. A call whose arguments hold $FAKE_DOCKER_FAIL fails.
     fake_docker.write_text(
         "#!/bin/sh\n"
         'printf \'%s %s\\n\' "${COMPOSE_PROJECT_NAME:-none}" "$*"'
         f" | head -n 1 >> '{log}'\n"
+        'case "$*" in *"${FAKE_DOCKER_FAIL:-@never@}"*) exit 2 ;; esac\n'
     )
     fake_docker.chmod(0o755)
+    path = {"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}"}
 
-    def demo(*args: str) -> tuple[int, list[str]]:
+    def run(script: str, *args: str, **env: str) -> tuple[int, list[str]]:
         log.write_text("")
         result = subprocess.run(
-            ["sh", str(tmp_path / LOCAL_SCRIPT), *args],
-            env={"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}"},
+            ["sh", str(tmp_path / script), *args],
+            env={**path, **env},
             capture_output=True,
             text=True,
         )
-        # The script first asks which Compose form this machine has.
+        # demo.sh first asks which Compose form this machine has.
         calls = log.read_text().splitlines()
         return result.returncode, [
             call for call in calls if not call.endswith(" compose version")
         ]
 
+    def demo(*args: str, **env: str) -> tuple[int, list[str]]:
+        return run(LOCAL_SCRIPT, *args, **env)
+
+    # A folder with a server secret file is a server: nothing starts there.
+    server_file = tmp_path / ".env.doctor"
+    server_file.write_text("")
+    assert demo("up") == (1, [])
+    server_file.unlink()
+
+    # A failed ingest leaves no marker, so the next "up" runs the ingest again.
+    marker = tmp_path / "field_data" / "local-demo" / ".ingest-ok"
+    code, calls = demo("up", FAKE_DOCKER_FAIL="field-ingest")
+    assert code == 2 and len(calls) == 4
+    assert not marker.exists()
+
     code, calls = demo("up")
     assert code == 0
+    assert marker.is_file()
     # Every call runs in the demo's own Compose project, so the demo users and
     # the demo admin never go into the volumes of a server stack.
     project = "docmind-field-local compose "
@@ -443,7 +465,7 @@ def test_local_demo_script_renders_a_localhost_realm_and_passes_both_files(tmp_p
         f"{project}-f {tmp_path}/{COMPOSE} -f {tmp_path}/{LOCAL_COMPOSE}"
         f" --env-file {tmp_path}/{LOCAL_ENV} "
     )
-    # up, the passwords, then the corpus and the ingest (no report file yet).
+    # up, the passwords, then the corpus and the ingest.
     assert len(calls) == 4
     assert calls[0] == both + "up -d --build --wait"
     assert calls[1].startswith(
@@ -464,11 +486,17 @@ def test_local_demo_script_renders_a_localhost_realm_and_passes_both_files(tmp_p
     assert "__TAILSCALE_FQDN__" not in rendered.read_text()
     assert "https://" not in rendered.read_text()
 
-    # A report file means that the index is loaded: no second ingest.
-    (tmp_path / "field_data" / "ingest-report.json").write_text("{}")
+    # The marker means that the index is loaded: no second ingest.
     code, calls = demo("up")
     assert code == 0 and len(calls) == 2
 
-    code, calls = demo("down")
-    assert code == 0 and calls == [both + "down"]  # no -v: the volumes stay
+    # No -v: the volumes stay. The profile takes a left-over ingest container.
+    assert demo("down") == (0, [both + "--profile ingest down"])
     assert demo("restart")[0] == 2
+
+    # The password script runs one of the two Compose forms and nothing else.
+    bootstrap = "field/deploy/keycloak/bootstrap-credentials.sh"
+    env_file = str(tmp_path / LOCAL_ENV)
+    assert run(bootstrap, env_file, env_file, DOCKER_COMPOSE="echo") == (1, [])
+    code, calls = run(bootstrap, env_file, env_file)
+    assert code == 0 and len(calls) == 1 and calls[0].startswith("none compose -f ")

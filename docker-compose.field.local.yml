@@ -13,6 +13,13 @@ services:
     environment:
       DOCMIND_OIDC_ISSUER_URL: http://localhost:8080/auth/realms/harbor-ridge
       DOCMIND_CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes:
+      # The demo's own data folder, in place of ./field_data of the base file.
+      - ./field_data/local-demo:/app/field_data:ro
+
+  ingest:
+    volumes:
+      - ./field_data/local-demo:/out
 
   keycloak:
     # The base command with one change: the public address.
