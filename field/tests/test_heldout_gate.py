@@ -154,6 +154,28 @@ def test_check_heldout_once_fails_on_second_heldout_commit(heldout_repo, capsys)
     assert out.startswith(f"FAIL: {HELDOUT_JSON} is in 2 commits, need exactly 1")
 
 
+def test_check_heldout_once_fails_on_second_run_hidden_by_an_ours_merge(
+    heldout_repo, capsys
+):
+    # A side branch tunes, runs the held-out split again, then merges `main`
+    # and keeps its own files. The default git history shows one run only.
+    repo = heldout_repo
+    _git(repo, "checkout", "-q", "t12")
+    _commit(repo, "tune the prompt", {"src/docmind/core/chat.py": "CHAT = 2\n"})
+    _commit(repo, "second run", _heldout_files('{"split": "heldout", "run": 2}\n'))
+    _git(repo, "merge", "-q", "-s", "ours", "-m", "merge main", "main")
+    code, out = _check(repo, capsys)
+    assert code == 1
+    assert out.startswith(f"FAIL: {HELDOUT_JSON} is in 2 commits, need exactly 1")
+
+    # A side branch with a tuning commit and no second run, merged with `main`.
+    _git(repo, "checkout", "-q", "-B", "side", "main~1")
+    _commit(repo, "tune the runner", {"field/eval/run.py": "RUN = 2\n"})
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge main", "main")
+    code, out = _check(repo, capsys)
+    assert code == 1 and out.startswith("FAIL: 1 commits after the held-out commit")
+
+
 # --- the sample results for T14a and T15 --------------------------------------
 
 

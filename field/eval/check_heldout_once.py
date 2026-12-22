@@ -43,6 +43,7 @@ FROZEN_PATHS = (
     "field/eval/questions.jsonl",
     "field/eval/run.py",
     "field/eval/citations.py",
+    "field/eval/validate.py",  # run.py scores answers with its contains()
     HELDOUT_JSON,
     HELDOUT_SHA,
 )
@@ -72,9 +73,13 @@ def check(root: Path) -> tuple[str | None, list[str]]:
                 f" but {HELDOUT_SHA} holds {recorded!r}"
             )
     try:
-        # No --full-history: a merge that only brings the file in from one
-        # parent (a pull request merge, a parallel branch) is not a second run.
-        commits = _git(root, "log", "--format=%H", "--", HELDOUT_JSON).split()
+        # --full-history: a second run on a side branch counts, even when a
+        # merge keeps only one side. --no-merges: a merge that only brings the
+        # file in (a pull request merge) is not a second run.
+        # shortcut: a merge commit that itself edits a frozen file is not
+        # seen; review merge commits by hand.
+        every = ("--full-history", "--no-merges")
+        commits = _git(root, "log", "--format=%H", *every, "--", HELDOUT_JSON).split()
         if len(commits) != 1:
             problems.append(
                 f"{HELDOUT_JSON} is in {len(commits)} commits, need exactly 1:"
@@ -83,7 +88,15 @@ def check(root: Path) -> tuple[str | None, list[str]]:
         else:
             held = commits[0]
             changed = int(
-                _git(root, "rev-list", "--count", f"{held}..HEAD", "--", *FROZEN_PATHS)
+                _git(
+                    root,
+                    "rev-list",
+                    "--count",
+                    *every,
+                    f"{held}..HEAD",
+                    "--",
+                    *FROZEN_PATHS,
+                )
             )
             if changed:
                 problems.append(
