@@ -40,6 +40,7 @@ anthropic = ["anthropic"]
 
 [project.scripts]
 field-ingest = "field.ingest:main"
+field-doctor = "field.doctor:main"
 
 [tool.setuptools]
 package-dir = { docmind = "src/docmind", field = "field" }

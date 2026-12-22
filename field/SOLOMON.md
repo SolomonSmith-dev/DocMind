@@ -183,3 +183,58 @@ The second-device check (10 minutes):
 32. Tell the build lead the result of each step that did not match.
 
 Blocked until done: the live checks of T13 (doctor and drills) and T14b (rebuild of the web image). The build goes on without it.
+
+## 7. Live checks of the doctor and the handover pack (T13, about 90 minutes, an estimate)
+
+No agent can reach the home server, so you run these steps. The doctor and the 3 handover files are written and tested on the Mac mini with a fake network. Nothing here has run on the server yet.
+
+Rules for the whole block:
+
+- The rules of block 6 apply: run on the server from the repo root, keep `--env-file .env.field`, never use `-v` on `down`, add `sudo` if `docker` needs it.
+- Start only after block 6 is done. Steps 6 to 9 stop services. Do them when nobody uses the app.
+- Tell the build lead the result of each step, one line each: the step number, the line you saw and the exit code. For step 15 add the elapsed minutes.
+
+1. Run `free -m`. Expect: the `used` number in the `Mem:` row is under 5500. If it is not, stop and tell the build lead.
+2. Run `docker compose -f docker-compose.field.yml --env-file .env.field up -d --build api`. Expect: the `api` container is rebuilt and started. This puts the `field-doctor` command into the image. Run the `ps` command of block 6, step 13, until all 4 show `healthy`.
+3. Run `docker compose -f docker-compose.field.yml --env-file .env.field exec -T api field-doctor --help`. Expect: the first line starts with `usage: field-doctor`.
+4. Run the doctor, as JSON. This is the doctor command. Later steps say "the doctor command":
+
+```
+( set -a && . ./.env.doctor && set +a && docker compose -f docker-compose.field.yml --env-file .env.field run --rm --no-deps -e DOCMIND_DOCTOR_CLIENT_SECRET -e DOCMIND_DOCTOR_PROBE_PASSWORD api field-doctor --json )
+```
+
+Then run `echo $?`. Expect: `"status": "ok"`, 6 checks with `"ok": true`, and exit code `0`. Send the whole output to the build lead. It holds no secret.
+
+5. Run the doctor command again, with no `--json`. Expect: 6 lines that start with `PASS` and the last line `field-doctor: all checks passed`.
+
+The 3 failure drills. In each one, stop a service, run the doctor command, run `echo $?`, start the service again, wait for `healthy`, and run the doctor command once more.
+
+6. Keycloak drill.
+   1. Run `docker compose -f docker-compose.field.yml --env-file .env.field stop keycloak`.
+   2. Run the doctor command. Expect: a line that starts with `FAIL  keycloak_oidc`. The line `acl_smoke_deny` also shows `FAIL`, because the probe cannot sign in. The other 4 lines show `PASS`. Exit code `1`.
+   3. Run `docker compose -f docker-compose.field.yml --env-file .env.field start keycloak`. Run the `ps` command until `keycloak` shows `healthy` (up to 3 minutes).
+   4. Run the doctor command. Expect: all checks passed, exit code `0`.
+7. Chroma drill.
+   1. Run `docker compose -f docker-compose.field.yml --env-file .env.field stop chromadb`.
+   2. Run the doctor command. Expect: a line that starts with `FAIL  chromadb`. The line `acl_smoke_deny` also shows `FAIL`, with `ask returned HTTP 503`. Exit code `1`.
+   3. Run `docker compose -f docker-compose.field.yml --env-file .env.field start chromadb`. Run the `ps` command until `chromadb` shows `healthy`.
+   4. Run the doctor command. Expect: all checks passed, exit code `0`. If `acl_smoke_deny` still fails, wait 1 minute, run it again, and tell the build lead both results.
+8. Ollama drill.
+   1. On the Mac mini, quit Ollama (quit the app, or stop it the way you started it).
+   2. Run the doctor command on the server. Expect: a line that starts with `FAIL  model_host`. Exit code `1`. The line `acl_smoke_deny` can also fail, because the api needs the model to answer. Write down what you see.
+   3. On the Mac mini, start Ollama again.
+   4. Run the doctor command. Expect: all checks passed, exit code `0`.
+
+The cold-start rehearsal. A fresh agent follows only `field/handover/RUNBOOK.md` on a clean clone. This stops the live stack for the time of the rehearsal.
+
+9. Run `docker compose -f docker-compose.field.yml --env-file .env.field down`. Expect: 4 containers are removed. This frees the web port for the clone.
+10. Make a clean clone in a folder whose name is different from the live folder. The folder name sets the Compose project name. The same name would share the live volumes. Run `git clone <REPO_URL> <CLONE_DIR>`, then check out the commit that the build lead names. Expect: the folder `<CLONE_DIR>` holds `docker-compose.field.yml`.
+11. Copy the two secret files into the clone: `/bin/cp -f .env.field <CLONE_DIR>/.env.field` and `/bin/cp -f .env.doctor <CLONE_DIR>/.env.doctor`. Then run `chmod 600 <CLONE_DIR>/.env.field` and `chmod 400 <CLONE_DIR>/.env.doctor`. Expect: no output.
+12. Run `date`. Write the time down.
+13. Open a fresh agent session in `<CLONE_DIR>`. Give it only this: "Follow only field/handover/RUNBOOK.md. Do steps 1 to 7 in order. Report the Expect line you saw for each step." Do not give it any other help.
+14. The agent cannot use a browser. When the runbook asks for the Keycloak admin console (steps 5 and 7), do the browser items yourself and tell the agent the result.
+15. When the agent has reported step 7, run `date`. The difference is the elapsed time. Expect: each of the 7 steps matched its Expect line. Tell the build lead the elapsed minutes and every step that did not match.
+16. Clean up. In `<CLONE_DIR>`, run `docker compose -f docker-compose.field.yml --env-file .env.field down`. Delete `<CLONE_DIR>` when you no longer need it. The clone's volumes stay until you remove them. Removing them is your decision: they have a different name from the live volumes.
+17. In the live folder, run `docker compose -f docker-compose.field.yml --env-file .env.field up -d`. Run the `ps` command until all 4 show `healthy`. Run the doctor command. Expect: all checks passed, exit code `0`.
+
+Blocked until done: the T15 README line that says the drills and the rehearsal ran. The build goes on without it.
