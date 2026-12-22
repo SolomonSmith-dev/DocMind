@@ -58,7 +58,9 @@ fi
 "$kc" update "clients/$cid" --config "$cfg" -r harbor-ridge -s "secret=$DOCMIND_DOCTOR_CLIENT_SECRET"'
 
 # The 4 values go by name (-e NAME), so no secret is on this command line.
-docker compose -f "$root/docker-compose.field.yml" --env-file "$env_field" exec -T \
+# DOCKER_COMPOSE: the local demo sets it to "docker-compose" on a Mac that has
+# no "docker compose" plugin.
+${DOCKER_COMPOSE:-docker compose} -f "$root/docker-compose.field.yml" --env-file "$env_field" exec -T \
     -e HARBOR_RIDGE_MAYA_PASSWORD \
     -e HARBOR_RIDGE_DEVON_PASSWORD \
     -e HARBOR_RIDGE_CARLOS_PASSWORD \
