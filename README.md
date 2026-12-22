@@ -108,13 +108,13 @@ cd web && npm install && npm run dev                   # UI at http://localhost:
 
 If no ChromaDB server answers, the API logs a warning and falls back to an in-process ephemeral store, so you can try the pipeline with nothing but Ollama running. Data in that mode is gone on restart.
 
-**DocMind Field from a clean clone** (macOS, no Docker). Run each command from the repo root:
+**DocMind Field from a clean clone** (macOS, no Docker). Run each command from the repo root. Until pull request 59 is merged, the field code is on the branch `field/build`: run `git checkout field/build` right after the clone.
 
 ```bash
 git clone https://github.com/SolomonSmith-dev/DocMind.git && cd DocMind
 brew install libmagic tesseract ocrmypdf ghostscript
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,ocr]"
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.11 or newer
+pip install -e ".[dev,ocr]"                          # about 5 minutes, it gets torch
 python field/corpus/make_corpus.py --seed 42
 field-ingest --reset-collection --chroma-persist-dir field/.chroma_local --report /tmp/field-ingest-report.json
 pytest -q
@@ -122,11 +122,11 @@ python field/eval/check_heldout_once.py
 python field/eval/check_readme_drift.py
 ```
 
-- Until pull request 59 is merged, the field code is on the branch `field/build`. Run `git checkout field/build` after the clone.
+- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.11.
 - `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
-- `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. Expect `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
+- `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
 - `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
-- `pytest -q` runs `tests/` and `field/tests/`. It needs no Ollama.
+- `pytest -q` runs `tests/` and `field/tests/` and prints `236 passed, 2 deselected`. It needs no Ollama.
 - The two checks print `HELDOUT_ONCE_OK` and `README_DRIFT_OK`.
 
 The dev eval needs Ollama with the model `qwen3:14b` (`ollama pull qwen3:14b`):
