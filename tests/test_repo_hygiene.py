@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON_IMAGES = ("Dockerfile", "field/deploy/Dockerfile.ingest")
 WORKFLOWS = (".github/workflows/ci.yml", ".github/workflows/e2e.yml")
+EXACT_TAG = re.compile(r":\d+\.\d+\.\d+(-[a-z]+)?$")
 
 
 def _text(relative: str) -> str:
@@ -25,7 +26,7 @@ def test_one_python_version_everywhere():
     ruff = tomllib.loads(_text("pyproject.toml"))["tool"]["ruff"]["target-version"]
     assert ruff == "py" + minor.replace(".", "")
     for workflow in WORKFLOWS:
-        versions = re.findall(r'python-version:\s*"([\d.]+)"', _text(workflow))
+        versions = re.findall(r"python-version:\s*[\"']?([\d.]+)", _text(workflow))
         assert versions, f"{workflow} sets no python-version"
         assert set(versions) == {minor}, f"{workflow}: {versions}"
     for dockerfile in PYTHON_IMAGES:
@@ -36,24 +37,28 @@ def test_one_python_version_everywhere():
 
 def test_field_images_are_pinned():
     for dockerfile in (*PYTHON_IMAGES, "web/Dockerfile"):
-        for tag in re.findall(r"^FROM\s+(\S+)", _text(dockerfile), re.MULTILINE):
-            assert re.search(r":\d+\.\d+\.\d+", tag), (
-                f"{dockerfile}: {tag} is not pinned"
-            )
-    for image in re.findall(
+        tags = re.findall(r"^FROM\s+(\S+)", _text(dockerfile), re.MULTILINE)
+        assert tags, f"{dockerfile} has no FROM line"
+        for tag in tags:
+            assert EXACT_TAG.search(tag), f"{dockerfile}: {tag} is not pinned"
+    images = re.findall(
         r"^\s+image:\s*(\S+)", _text("docker-compose.field.yml"), re.MULTILINE
-    ):
-        assert re.search(r":\d+\.\d+\.\d+", image), (
-            f"field compose: {image} is not pinned"
-        )
+    )
+    assert images, "field compose names no image"
+    for image in images:
+        assert EXACT_TAG.search(image), f"field compose: {image} is not pinned"
 
 
 def test_every_pip_audit_ignore_has_a_reason():
-    block = re.search(
-        r"ignores=\(\n(.*?)\n\s*\)", _text(".github/workflows/ci.yml"), re.DOTALL
-    )
+    ci = _text(".github/workflows/ci.yml")
+    assert ci.count("--ignore-vuln") == 1, "ignore only through the ignores=( ) list"
+    block = re.search(r"ignores=\(\n(.*?)\n\s*\)", ci, re.DOTALL)
     assert block, "ci.yml has no ignores=( ... ) list"
-    lines = [line.strip() for line in block.group(1).splitlines() if line.strip()]
+    lines = [
+        line.strip()
+        for line in block.group(1).splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
     assert lines, "the ignore list is empty: remove the pip-audit wrapper"
     for line in lines:
         assert re.fullmatch(r"(PYSEC|GHSA|CVE)-[\w-]+\s+# .{30,}", line), (

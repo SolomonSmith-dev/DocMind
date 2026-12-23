@@ -22,8 +22,8 @@ Not in scope: a weakness that needs the maintainer's own `.env` or `.env.field` 
 
 - **Uploads:** magic-byte detection, MIME allowlist, DOCX checked as a ZIP, XLSX ZIP-bomb caps, 25 MB cap, UUID storage paths.
 - **Prompt injection:** each retrieved chunk is untrusted. It is wrapped in `<DOCUMENT_CHUNK>` delimiters, six instruction patterns are rewritten, and the system prompt refuses instructions found in a chunk. This lowers the risk. It does not remove it (`README.md`, security notes; `field/handover/known-limits.md`).
-- **Access:** every `/api/*` route needs a token. The field deploy checks the token against Keycloak and filters the search by the caller's groups before the model sees any chunk.
-- **Secrets:** the app refuses to start with a default JWT secret. CI runs `gitleaks` on every push.
+- **Access:** every `/api/*` route needs a token, except the sign-in routes (`POST /api/auth/token`, `GET /api/auth/config`) and `/health`. The field deploy checks the token against Keycloak and filters the search by the caller's groups before the model sees any chunk.
+- **Secrets:** the app refuses to start with a default JWT secret. CI runs `gitleaks` on every pull request and every push to `main`.
 - **Containers:** the api and ingest images run as user 1000, not root.
 
 ## Known open advisories

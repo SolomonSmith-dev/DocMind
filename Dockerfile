@@ -15,10 +15,10 @@ COPY field/ field/
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install --no-cache-dir .
 
-# The api runs as this user, not root. Uploads are the only folder it writes.
+# The api runs as this user, not root. It writes under data/ only.
 RUN useradd --create-home --uid 1000 docmind \
     && mkdir -p data/uploads \
-    && chown docmind data/uploads
+    && chown -R docmind data
 
 # The embedding model is stored at build time, so the server makes no
 # Hugging Face request at run time.
