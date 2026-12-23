@@ -26,7 +26,7 @@ def test_one_python_version_everywhere():
     ruff = tomllib.loads(_text("pyproject.toml"))["tool"]["ruff"]["target-version"]
     assert ruff == "py" + minor.replace(".", "")
     for workflow in WORKFLOWS:
-        versions = re.findall(r"python-version:\s*[\"']?([\d.]+)", _text(workflow))
+        versions = re.findall(r"python-version:\s*[\"']?([^\s\"'#]+)", _text(workflow))
         assert versions, f"{workflow} sets no python-version"
         assert set(versions) == {minor}, f"{workflow}: {versions}"
     for dockerfile in PYTHON_IMAGES:
