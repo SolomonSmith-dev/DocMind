@@ -217,9 +217,10 @@ def test_field_api_and_ingest_do_not_run_as_root(services):
     # Review round 2. Both images hold the user docmind with uid 1000.
     for rel in ("Dockerfile", INGEST_DOCKERFILE):
         assert "RUN useradd --create-home --uid 1000 docmind \\" in _rules(rel)
-    # The api image has no USER line: the default compose file writes uploads
-    # to a host folder as root, as on main. The field compose file sets the user.
-    assert not [rule for rule in _rules("Dockerfile") if rule.startswith("USER")]
+    # The api image ends as docmind too (issue 46), so the default compose file
+    # runs it as non-root. The field compose file names the user as well.
+    api_users = [rule for rule in _rules("Dockerfile") if rule.startswith("USER")]
+    assert api_users == ["USER docmind"]
     assert services["api"]["user"] == "docmind"
     # The ingest image switches before it stores the model, so the user owns it.
     ingest = _rules(INGEST_DOCKERFILE)

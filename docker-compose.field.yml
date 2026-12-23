@@ -5,9 +5,11 @@
 #   docker compose -f docker-compose.field.yml --env-file .env.field up -d --build
 # Without it the names below are empty, so each one is marked required.
 #
-# Image tags were read from the registry tag lists on 2026-12-21. No image was
-# pulled or run by the build, so the two healthcheck probes are UNVERIFIED
-# until the first start on the server (field/SOLOMON.md, section 6, step 13).
+# Image tags were read from the registry tag lists on 2026-12-21 (the python tag
+# on 2026-12-23). The CI workflow "Field stack" built the images and started
+# the stack to healthy on 2026-12-23, with the local demo files. The start on
+# the server is UNVERIFIED until the first run there (field/SOLOMON.md,
+# section 6, step 13).
 
 services:
   web:
@@ -31,7 +33,7 @@ services:
     networks: [field_net]
 
   api:
-    build: .  # python:3.11.18-slim (Dockerfile)
+    build: .  # python:3.12.16-slim (Dockerfile)
     user: docmind  # uid 1000, not root; the ingest image sets the same user itself
     environment:
       # Non-secret values only. No Keycloak password and no DOCMIND_DOCTOR_*

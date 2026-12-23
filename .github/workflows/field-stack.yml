@@ -1,0 +1,92 @@
+name: Field stack
+
+# Builds the 3 field images and starts the whole field stack (web, api,
+# chromadb, keycloak), then loads the synthetic corpus through the ingest image.
+# It uses the local demo script and the public demo values in
+# field/deploy/local/demo.env, so no secret is needed. It covers part of what
+# field/SOLOMON.md block 6 checks by hand: the image tags exist, the health
+# probes pass, the realm imports, the OCR ingest loads the corpus, and the api
+# runs as user 1000. It does not cover Tailscale, render-realm.sh, the HTTPS
+# address or the field.oidc import, and it calls no model: Ollama stays on the
+# Mac mini.
+#
+# It runs only when a deploy file changes, because the build takes about 20
+# minutes. Start it by hand from the Actions tab with "Run workflow".
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - docker-compose*.yml
+      - field/deploy/**
+      - web/**
+      - pyproject.toml
+      - src/**
+      - field/*.py
+      - field/access-rules.yaml
+      - field/corpus/**
+      - .github/workflows/field-stack.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - docker-compose*.yml
+      - field/deploy/**
+      - web/**
+      - pyproject.toml
+      - src/**
+      - field/*.py
+      - field/access-rules.yaml
+      - field/corpus/**
+      - .github/workflows/field-stack.yml
+  workflow_dispatch:
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE: docker compose -f docker-compose.field.yml -f docker-compose.field.local.yml --env-file field/deploy/local/demo.env
+      COMPOSE_PROJECT_NAME: docmind-field-local
+    steps:
+      - uses: actions/checkout@v4
+
+      # The 2 field images hold CPU PyTorch (about 3 GB each). Free the runner disk first.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+      # The ingest container runs as uid 1000 and the runner is uid 1001. On the
+      # server, SOLOMON.md block 6 makes this folder with chown 1000.
+      - name: Make the data folder writable for uid 1000
+        run: mkdir -p field_data/local-demo && chmod 777 field_data/local-demo
+
+      - name: Start the stack and load the corpus
+        run: sh field/deploy/local/demo.sh up
+
+      # demo.sh starts the stack with "up --wait", which fails unless every
+      # service with a health check is healthy.
+      - name: List the services
+        run: $COMPOSE ps
+
+      - name: The web port answers, and sign-in is reachable
+        run: |
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/auth/realms/harbor-ridge/.well-known/openid-configuration
+
+      - name: The api runs as user 1000
+        run: test "$($COMPOSE exec -T api id -u)" = 1000
+
+      - name: The index holds the corpus
+        run: |
+          count=$($COMPOSE exec -T api python -c "import chromadb; print(chromadb.HttpClient(host='chromadb', port=8000).get_collection('docmind').count())")
+          echo "chunks in the index: $count"
+          test "$count" -ge 200
+
+      - name: Logs of every service
+        if: failure()
+        run: $COMPOSE --profile ingest logs --no-color --tail=200
+
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE --profile ingest down -v
