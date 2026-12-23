@@ -1,6 +1,6 @@
 # DocMind
 
-[![CI](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml) [![E2E](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
+[![CI](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml) [![E2E](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![Python](https://img.shields.io/badge/python-3.12+-blue.svg)
 
 ## DocMind Field: Harbor Ridge
 
@@ -56,8 +56,8 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 | Claim | Check |
 |---|---|
-| 240 tests, none failing | `pytest -q` prints `239 passed, 1 skipped, 2 deselected` (Python 3.14.9, run 2026-12-22). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `127 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
-| CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
+| 243 tests, none failing | `pytest -q` prints `242 passed, 1 skipped, 2 deselected` (Python 3.12.16, run 2026-12-23). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `130 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, repo hygiene 3, rerank 9, retrieval 8, security 13, session 16, upload 5 |
+| CI on every push and PR | `.github/workflows/ci.yml`, all on Python 3.12: `ruff check` + `ruff format --check`; `pytest -v`, the README drift check and the gold-page check of the page-citation eval; the web build (`tsc` and `vite build`); the held-out-once gate; `pip-audit` with 8 ignores, each with a reason |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
 | Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
 
@@ -99,7 +99,7 @@ Open http://localhost:3000, sign in as `demo` / `demo1234` (hardcoded demo user 
 brew install libmagic ollama
 ollama serve &
 ollama pull llama3.2
-python3.11 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 chroma run --path ./chroma_data --port 8001 &          # optional, see note
 DOCMIND_CHROMA_PORT=8001 uvicorn docmind.app:app --reload
@@ -113,7 +113,7 @@ If no ChromaDB server answers, the API logs a warning and falls back to an in-pr
 ```bash
 git clone https://github.com/SolomonSmith-dev/DocMind.git && cd DocMind
 brew install libmagic tesseract ocrmypdf ghostscript
-python3 -m venv .venv && source .venv/bin/activate   # Python 3.11 or newer
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.12 or newer
 pip install -e ".[dev,ocr]"                          # about 5 minutes, it gets torch
 python field/corpus/make_corpus.py --seed 42
 field-ingest --reset-collection --chroma-persist-dir field/.chroma_local --report /tmp/field-ingest-report.json
@@ -122,11 +122,11 @@ python field/eval/check_heldout_once.py
 python field/eval/check_readme_drift.py
 ```
 
-- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.11.
+- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.12. Only `pytest -q` was run on 3.12.16 (2026-12-23).
 - `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
 - `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
 - `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
-- `pytest -q` runs `tests/` and `field/tests/` and prints `239 passed, 1 skipped, 2 deselected`. It needs no Ollama.
+- `pytest -q` runs `tests/` and `field/tests/` and prints `242 passed, 1 skipped, 2 deselected`. It needs no Ollama.
 - The two checks print `HELDOUT_ONCE_OK` and `README_DRIFT_OK`.
 
 The dev eval needs Ollama with the model `qwen3:14b` (`ollama pull qwen3:14b`):
@@ -183,7 +183,7 @@ The server deploy with Docker is in [`field/handover/RUNBOOK.md`](field/handover
      └───────────────────────────────────────────────────┘
 ```
 
-Stack: Python 3.11, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2, 384-dim), ChromaDB, Ollama, PyMuPDF, python-docx, python-magic, slowapi, PyJWT + bcrypt, structlog. React 18 + Vite frontend in `web/`. Optional cross-encoder re-ranking (`DOCMIND_ENABLE_RERANK=true`) and multi-turn sessions (`session_id` on `/api/ask`).
+Stack: Python 3.12, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2, 384-dim), ChromaDB, Ollama, PyMuPDF, python-docx, python-magic, slowapi, PyJWT + bcrypt, structlog. React 18 + Vite frontend in `web/`. Optional cross-encoder re-ranking (`DOCMIND_ENABLE_RERANK=true`) and multi-turn sessions (`session_id` on `/api/ask`).
 
 ## API
 
@@ -230,9 +230,10 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 240 tests: 127 in tests/, 113 in field/tests/
+pytest -q                    # 243 tests: 130 in tests/, 113 in field/tests/
 ruff check src/ tests/ evals/
 ruff format --check src/ tests/ evals/
+cd web && npm ci && npm run build   # types and the production build, as in CI
 cd web && npm run test:e2e   # needs the API on :8000
 ```
 
@@ -240,7 +241,7 @@ cd web && npm run test:e2e   # needs the API on :8000
 
 - **Uploads**: magic-byte detection (not the Content-Type header), MIME allowlist, DOCX verified as a ZIP containing `word/document.xml`, 25 MB cap, filename sanitization, UUID storage paths (`src/docmind/core/security.py`).
 - **Config**: everything via `DOCMIND_`-prefixed env vars; `.env` has been gitignored since the first commit. The app refuses to boot with the default JWT secret or default admin and demo passwords; set `DOCMIND_JWT_SECRET_KEY`, `DOCMIND_ADMIN_PASSWORD` and `DOCMIND_DEMO_PASSWORD`, or set `DOCMIND_ALLOW_INSECURE_DEFAULTS=true` for local dev only. `GET /api/documents` requires a token and returns only the caller's documents.
-- **Audit ignores**: CI runs `pip-audit` with a list of ignored advisories that have no fixed release. Each has a reason in `.github/workflows/ci.yml`. Since 2026-12-16 that includes 4 orjson 3.13.0 advisories (PYSEC-2026-4403 to 4406); remove them when orjson ships a fix.
+- **Audit ignores**: CI runs `pip-audit` with 8 ignored advisories, all with no fixed release: 4 on chromadb 1.5.9 and 4 on orjson 3.13.0. Each has a reason next to it in `.github/workflows/ci.yml`, and a test fails an ignore with no reason. A list of 37 was cut to these 8 on 2026-12-23, after `pip-audit` showed that the other 29 match no installed package. Remove an ID when its package ships a fix. How to report an issue: `SECURITY.md`.
 - **Known gaps**: in-memory user and session stores, so a restart logs everyone out. Rate limits are keyed by client IP. The injection filter is regex-based and will not catch everything; it raises the cost of an attack, it does not end it.
 
 ## Roadmap

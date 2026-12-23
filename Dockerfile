@@ -1,4 +1,4 @@
-FROM python:3.11.18-slim
+FROM python:3.12.16-slim
 
 WORKDIR /app
 
@@ -15,9 +15,7 @@ COPY field/ field/
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install --no-cache-dir .
 
-# The field deploy runs the api as this user ("user: docmind" in
-# docker-compose.field.yml). No USER line here: the default compose file
-# writes uploads to a host folder as root, as on main.
+# The api runs as this user, not root. Uploads are the only folder it writes.
 RUN useradd --create-home --uid 1000 docmind \
     && mkdir -p data/uploads \
     && chown docmind data/uploads
@@ -29,6 +27,8 @@ RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTr
     && chown -R docmind .cache
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
+
+USER docmind
 
 EXPOSE 8000
 

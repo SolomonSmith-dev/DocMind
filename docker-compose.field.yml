@@ -31,7 +31,7 @@ services:
     networks: [field_net]
 
   api:
-    build: .  # python:3.11.18-slim (Dockerfile)
+    build: .  # python:3.12.16-slim (Dockerfile)
     user: docmind  # uid 1000, not root; the ingest image sets the same user itself
     environment:
       # Non-secret values only. No Keycloak password and no DOCMIND_DOCTOR_*
