@@ -34,7 +34,7 @@ src/docmind/
     retrieval.py       # ChromaDB store/query with cosine similarity
     chat.py            # Prompt building, injection defense, Ollama calls
     store.py           # In-memory document metadata store
-tests/                 # 161 pytest tests
+tests/                 # 162 pytest tests
 ```
 
 ## Commands

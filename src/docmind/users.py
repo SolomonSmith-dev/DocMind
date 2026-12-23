@@ -88,8 +88,10 @@ class UserStore:
                 row = db.execute(
                     "SELECT password_hash FROM users WHERE username = ?", (name,)
                 ).fetchone()
-        except sqlite3.OperationalError:  # no file, or no table yet
-            return None
+        except sqlite3.OperationalError as exc:
+            if not self.path.exists() or "no such table" in str(exc):
+                return None  # no file, or no table yet: nobody is stored
+            raise  # locked or unreadable: fail closed, never "no such user"
         return None if row is None else row[0]
 
     def exists(self, username: str) -> bool:

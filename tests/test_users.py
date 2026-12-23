@@ -7,6 +7,7 @@ Covers:
 """
 
 import io
+import os
 import sqlite3
 import stat
 import sys
@@ -203,6 +204,23 @@ class TestLoginWithCliUser:
         UserStore(tmp_path / "docmind.db").create("demo", PASSWORD)
         assert _login(app_in_tmp, "demo", "demo1234").status_code == 401
         assert _login(app_in_tmp, "demo", PASSWORD).status_code == 200
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file modes")
+    def test_unreadable_users_file_never_falls_back_to_the_env_password(
+        self, app_in_tmp, tmp_path
+    ):
+        db = tmp_path / "docmind.db"
+        UserStore(db).create("demo", PASSWORD)
+        db.chmod(0)
+        try:
+            with TestClient(app_in_tmp, raise_server_exceptions=False) as c:
+                resp = c.post(
+                    "/api/auth/token",
+                    json={"username": "demo", "password": "demo1234"},
+                )
+        finally:
+            db.chmod(0o600)
+        assert resp.status_code == 500
 
     def test_unknown_user_is_refused_when_no_file_exists(self, app_in_tmp, tmp_path):
         assert _login(app_in_tmp, "alice", PASSWORD).status_code == 401
