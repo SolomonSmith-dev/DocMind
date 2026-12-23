@@ -25,7 +25,7 @@ on:
       - field/*.py
       - .github/workflows/field-stack.yml
   push:
-    branches: [main, SolomonSmith-dev/feat-docmind-field-batched] # TEMP: remove before final
+    branches: [main]
     paths:
       - Dockerfile
       - docker-compose*.yml
