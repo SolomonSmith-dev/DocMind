@@ -114,9 +114,15 @@ class TestCreateUserCommand:
         self, tmp_path, monkeypatch, capsys
     ):
         db = tmp_path / "docmind.db"
-        answers = iter([PASSWORD, PASSWORD])
-        monkeypatch.setattr(cli.getpass, "getpass", lambda prompt: next(answers))
+        prompts = []
+
+        def fake_getpass(prompt):
+            prompts.append(prompt)
+            return PASSWORD
+
+        monkeypatch.setattr(cli.getpass, "getpass", fake_getpass)
         assert cli.main(["create-user", "alice", "--db", str(db)]) == 0
+        assert len(prompts) == 2
         captured = capsys.readouterr()
         assert PASSWORD not in captured.out + captured.err
         assert UserStore(db).authenticate("alice", PASSWORD) == "alice"
@@ -184,6 +190,19 @@ class TestLoginWithCliUser:
     def test_overlong_password_is_401_not_500(self, app_in_tmp, tmp_path):
         UserStore(tmp_path / "docmind.db").create("alice", PASSWORD)
         assert _login(app_in_tmp, "alice", "x" * 200).status_code == 401
+
+    @pytest.mark.parametrize("name", ["demo", "admin"])
+    def test_overlong_password_for_an_env_account_is_401_not_500(
+        self, app_in_tmp, name
+    ):
+        assert _login(app_in_tmp, name, "x" * 200).status_code == 401
+
+    def test_sqlite_user_with_an_env_account_name_ignores_the_env_password(
+        self, app_in_tmp, tmp_path
+    ):
+        UserStore(tmp_path / "docmind.db").create("demo", PASSWORD)
+        assert _login(app_in_tmp, "demo", "demo1234").status_code == 401
+        assert _login(app_in_tmp, "demo", PASSWORD).status_code == 200
 
     def test_unknown_user_is_refused_when_no_file_exists(self, app_in_tmp, tmp_path):
         assert _login(app_in_tmp, "alice", PASSWORD).status_code == 401

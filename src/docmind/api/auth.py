@@ -19,7 +19,7 @@ from docmind.core.auth import (
     create_access_token,
     get_current_principal,
 )
-from docmind.users import UserStore, users_db_path
+from docmind.users import MAX_PASSWORD_BYTES, UserStore, users_db_path
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -67,11 +67,15 @@ async def issue_token(request: Request, body: TokenRequest):
         )
     # Users made by `docmind create-user` come first. The env-var accounts in
     # app.state.users are a fallback until config.py can drop them (ADR-0002).
-    subject = UserStore(users_db_path(settings.upload_dir)).authenticate(
-        body.username, body.password
-    )
-    if subject is None and authenticate_user(
-        body.username, body.password, request.app.state.users
+    # A name in SQLite is decided there: it never falls through to an env account.
+    store = UserStore(users_db_path(settings.upload_dir))
+    subject = store.authenticate(body.username, body.password)
+    if (
+        subject is None
+        and not store.exists(body.username)
+        # bcrypt 5 raises on more than 72 bytes; core/auth.py has no guard.
+        and len(body.password.encode()) <= MAX_PASSWORD_BYTES
+        and authenticate_user(body.username, body.password, request.app.state.users)
     ):
         subject = body.username
 

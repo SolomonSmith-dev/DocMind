@@ -1,9 +1,10 @@
 """Local user accounts in one SQLite file (ADR-0002).
 
 An operator adds a user with `docmind create-user`. Only a bcrypt hash is
-stored. The file sits next to the upload folder, so the same Docker volume
-keeps both. A connection is opened for each call: nothing is held between
-requests, and a missing file is never created by a login attempt.
+stored. The file sits in the data folder that holds the upload folder, so one
+Docker volume mount on that folder keeps it. A connection is opened for each
+call: nothing is held between requests, and a login attempt opens the file
+read-only, so it never creates it.
 """
 
 import os
@@ -65,7 +66,8 @@ class UserStore:
             raise UserError(f"password: at most {MAX_PASSWORD_BYTES} bytes")
         hashed = bcrypt.hashpw(encoded, bcrypt.gensalt()).decode()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        is_new_file = not self.path.exists()
+        # Create the file private before SQLite does; never widens an existing file.
+        os.close(os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o600))
         with closing(sqlite3.connect(self.path)) as db:
             db.execute(_SCHEMA)
             try:
@@ -76,23 +78,31 @@ class UserStore:
                     )
             except sqlite3.IntegrityError as exc:
                 raise UserExistsError(f"user {name!r} already exists") from exc
-        if is_new_file:
-            os.chmod(self.path, 0o600)  # hashes only, but keep them private
         return name
+
+    def _hash_for(self, name: str) -> str | None:
+        # Read-only open: a login attempt can never create the file.
+        uri = self.path.absolute().as_uri() + "?mode=ro"
+        try:
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                row = db.execute(
+                    "SELECT password_hash FROM users WHERE username = ?", (name,)
+                ).fetchone()
+        except sqlite3.OperationalError:  # no file, or no table yet
+            return None
+        return None if row is None else row[0]
+
+    def exists(self, username: str) -> bool:
+        """True when the name is a stored user, whatever the password."""
+        return self._hash_for(normalize_username(username)) is not None
 
     def authenticate(self, username: str, password: str) -> str | None:
         """Return the stored name when the password is right, else None."""
         encoded = password.encode()
-        if not self.path.exists() or len(encoded) > MAX_PASSWORD_BYTES:
+        if len(encoded) > MAX_PASSWORD_BYTES:
             return None
         name = normalize_username(username)
-        with closing(sqlite3.connect(self.path)) as db:
-            try:
-                row = db.execute(
-                    "SELECT password_hash FROM users WHERE username = ?", (name,)
-                ).fetchone()
-            except sqlite3.OperationalError:  # file exists, no table yet
-                return None
-        if row is None:
+        stored = self._hash_for(name)
+        if stored is None:
             return None
-        return name if bcrypt.checkpw(encoded, row[0].encode()) else None
+        return name if bcrypt.checkpw(encoded, stored.encode()) else None

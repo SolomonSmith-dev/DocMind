@@ -56,7 +56,7 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 | Claim | Check |
 |---|---|
-| 271 tests, none failing | `pytest -q` prints `270 passed, 1 skipped, 2 deselected` (Python 3.12.16, run 2026-12-23). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `158 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5, users 31 |
+| 274 tests, none failing | `pytest -q` prints `273 passed, 1 skipped, 2 deselected` (Python 3.12.16, run 2026-12-23). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `161 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5, users 34 |
 | CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
 | Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
@@ -128,7 +128,7 @@ python field/eval/check_readme_drift.py
 - `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
 - `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
 - `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
-- `pytest -q` runs `tests/` and `field/tests/` and prints `270 passed, 1 skipped, 2 deselected`. It needs no Ollama.
+- `pytest -q` runs `tests/` and `field/tests/` and prints `273 passed, 1 skipped, 2 deselected`. It needs no Ollama.
 - The two checks print `HELDOUT_ONCE_OK` and `README_DRIFT_OK`.
 
 The dev eval needs Ollama with the model `qwen3:14b` (`ollama pull qwen3:14b`):
@@ -232,7 +232,7 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 271 tests: 158 in tests/, 113 in field/tests/
+pytest -q                    # 274 tests: 161 in tests/, 113 in field/tests/
 ruff check src/ tests/ evals/
 ruff format --check src/ tests/ evals/
 cd web && npm run test:e2e   # needs the API on :8000
@@ -243,7 +243,7 @@ cd web && npm run test:e2e   # needs the API on :8000
 - **Uploads**: magic-byte detection (not the Content-Type header), MIME allowlist, DOCX verified as a ZIP containing `word/document.xml`, 25 MB cap, filename sanitization, UUID storage paths (`src/docmind/core/security.py`).
 - **Config**: everything via `DOCMIND_`-prefixed env vars; `.env` has been gitignored since the first commit. The app refuses to boot with the default JWT secret or default admin and demo passwords; set `DOCMIND_JWT_SECRET_KEY`, `DOCMIND_ADMIN_PASSWORD` and `DOCMIND_DEMO_PASSWORD`, or set `DOCMIND_ALLOW_INSECURE_DEFAULTS=true` for local dev only. `GET /api/documents` requires a token and returns only the caller's documents.
 - **Audit ignores**: CI runs `pip-audit` with a list of ignored advisories that have no fixed release. Each has a reason in `.github/workflows/ci.yml`. Since 2026-12-16 that includes 4 orjson 3.13.0 advisories (PYSEC-2026-4403 to 4406); remove them when orjson ships a fix.
-- **Known gaps**: in-memory user and session stores, so a restart logs everyone out. Rate limits are keyed by client IP. The injection filter is regex-based and will not catch everything; it raises the cost of an attack, it does not end it.
+- **Known gaps**: document metadata and chat sessions are in memory, so a restart loses them (users are in SQLite, ADR-0002). Rate limits are keyed by client IP. The injection filter is regex-based and will not catch everything; it raises the cost of an attack, it does not end it.
 
 ## Roadmap
 
