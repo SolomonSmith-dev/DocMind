@@ -57,8 +57,18 @@ if [ -z "$cid" ]; then
 fi
 "$kc" update "clients/$cid" --config "$cfg" -r harbor-ridge -s "secret=$DOCMIND_DOCTOR_CLIENT_SECRET"'
 
+# DOCKER_COMPOSE: the local demo sets it to "docker-compose" on a Mac that has
+# no "docker compose" plugin. No other value may run.
+case "${DOCKER_COMPOSE:-docker compose}" in
+    "docker compose" | docker-compose) ;;
+    *)
+        echo "bootstrap-credentials: STOP. DOCKER_COMPOSE must be 'docker compose' or 'docker-compose'. Nothing was changed." >&2
+        exit 1
+        ;;
+esac
+
 # The 4 values go by name (-e NAME), so no secret is on this command line.
-docker compose -f "$root/docker-compose.field.yml" --env-file "$env_field" exec -T \
+${DOCKER_COMPOSE:-docker compose} -f "$root/docker-compose.field.yml" --env-file "$env_field" exec -T \
     -e HARBOR_RIDGE_MAYA_PASSWORD \
     -e HARBOR_RIDGE_DEVON_PASSWORD \
     -e HARBOR_RIDGE_CARLOS_PASSWORD \

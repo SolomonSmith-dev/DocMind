@@ -1,0 +1,35 @@
+# Local demo on one Mac: an override for docker-compose.field.yml. Never for a
+# server: field/deploy/local/demo.env holds demo passwords, and they are public.
+#
+# Start and stop it with field/deploy/local/demo.sh (up, down). The script
+# passes both compose files and the demo env file.
+#
+# No service here has "ports". The only host port stays 127.0.0.1:8080, from
+# the base file. Sign-in runs on plain http://localhost:8080, with no Tailscale.
+# The model address comes from MAC_MINI_TAILSCALE_IP in demo.env: the Mac itself.
+
+services:
+  api:
+    environment:
+      DOCMIND_OIDC_ISSUER_URL: http://localhost:8080/auth/realms/harbor-ridge
+      DOCMIND_CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes:
+      # The demo's own data folder, in place of ./field_data of the base file.
+      - ./field_data/local-demo:/app/field_data:ro
+
+  ingest:
+    volumes:
+      - ./field_data/local-demo:/out
+
+  keycloak:
+    # The base command with one change: the public address.
+    command:
+      - start
+      - --import-realm
+      - --http-enabled=true
+      - --http-relative-path=/auth
+      - --proxy-headers=xforwarded
+      - --hostname=http://localhost:8080/auth
+    volumes:
+      # Made by demo.sh: the realm with http://localhost:8080 as its redirect address.
+      - ./field/deploy/keycloak/.rendered/harbor-ridge-realm.local.json:/opt/keycloak/data/import/harbor-ridge-realm.json:ro
