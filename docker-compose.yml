@@ -6,6 +6,9 @@ services:
     env_file:
       - .env
     volumes:
+      # docmind.db (the users) lives in /app/data. The uploads bind mount below
+      # still shadows /app/data/uploads.
+      - docmind_data:/app/data
       - ./data/uploads:/app/data/uploads
     depends_on:
       chromadb:
@@ -45,5 +48,6 @@ services:
         condition: service_healthy
 
 volumes:
+  docmind_data:
   chroma_data:
   ollama_data:

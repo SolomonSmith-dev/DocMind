@@ -49,14 +49,14 @@ Most RAG demos stop at "retrieve, then prompt." This one treats the document as 
 
 - **Page-level citations.** Every chunk keeps its 1-indexed page number from PyMuPDF through ChromaDB to the response; `/api/ask` returns `citations[].page_number` alongside the answer (`src/docmind/core/ingest.py`, `src/docmind/core/chat.py`).
 - **Prompt injection defense.** Retrieved chunks are untrusted. Each is wrapped in `<DOCUMENT_CHUNK>` delimiters, six instruction patterns ("ignore previous instructions", "system prompt:", `<system>`...) are rewritten to `[FILTERED]` and logged, and the system prompt refuses instructions found inside chunks. Prior user turns in a session get the same treatment (`src/docmind/core/chat.py`).
-- **Rate limiting and auth.** slowapi caps `/api/upload` at 10/min and `/api/ask` at 30/min per client IP. Every `/api/*` route except `/health` requires an HS256 JWT; passwords are bcrypt-hashed (`src/docmind/api/ask.py`, `src/docmind/api/upload.py`, `src/docmind/core/auth.py`).
+- **Rate limiting and auth.** slowapi caps `/api/upload` at 10/min and `/api/ask` at 30/min per client IP. Every `/api/*` route except `/health` requires an HS256 JWT; passwords are bcrypt-hashed (`src/docmind/api/ask.py`, `src/docmind/api/upload.py`, `src/docmind/core/auth.py`, `src/docmind/users.py`).
 - **Confidence score.** Each answer carries a weighted score (0.5 top-chunk similarity, 0.3 retrieval coverage, 0.2 LLM self-report) and a `low_confidence` flag below 0.4. If Ollama is down, the endpoint returns the cited passages instead of a 500.
 
 ## Evidence
 
 | Claim | Check |
 |---|---|
-| 240 tests, none failing | `pytest -q` prints `239 passed, 1 skipped, 2 deselected` (Python 3.14.9, run 2026-12-22). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `127 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5 |
+| 271 tests, none failing | `pytest -q` prints `270 passed, 1 skipped, 2 deselected` (Python 3.12.16, run 2026-12-23). The skipped test is the seam audit: it runs only on a change set that edits `field/SEAMS.md`. The 2 deselected tests have the `heldout` mark. `pytest -q tests` prints `158 passed`; the other 113 tests are under `field/tests/`. Files under `tests/`: ask 14, auth 12, confidence 22, formats 8, hardening 6, health 2, ingest 6, page citation 6, rerank 9, retrieval 8, security 13, session 16, upload 5, users 31 |
 | CI on every push and PR | `.github/workflows/ci.yml`: `ruff check` + `ruff format --check`, `pytest -v`, `pip-audit` |
 | Browser E2E | `.github/workflows/e2e.yml` (manual dispatch): ChromaDB service + live API + Playwright, 2 specs in `web/e2e/upload-query.spec.ts` (login; upload PDF then ask) |
 | Retrieval page hit | Page hit@5 is 17 of 20. Page hit@1 is 12 of 20. Retrieval only, on 44 pages. Details below |
@@ -91,7 +91,9 @@ docker compose up --build
 docker compose exec ollama ollama pull llama3.2   # first run only
 ```
 
-Open http://localhost:3000, sign in as `demo` / `demo1234` (hardcoded demo user in `src/docmind/core/auth.py`). Swagger lives at http://localhost:8000/docs.
+Open http://localhost:3000, sign in as `demo` / `demo1234` (the env-var demo account, `DOCMIND_DEMO_PASSWORD`). Swagger lives at http://localhost:8000/docs.
+
+**Add a user.** Run `docker compose exec api docmind create-user alice`. It asks for the password twice and does not echo it. In a script, pipe the password in: `printf '%s\n' "$PW" | docker compose exec -T api docmind create-user alice --password-stdin`. It refuses a name that exists. Users go in `docmind.db` in the folder that holds the upload folder (`/app/data`, the `docmind_data` volume), and only a bcrypt hash is stored. Without Docker, run `docmind create-user alice` from the folder where you start the server. The env-var `admin` and `demo` accounts still work as a fallback.
 
 **Without Docker** (macOS shown; same shape on Linux):
 
@@ -126,7 +128,7 @@ python field/eval/check_readme_drift.py
 - `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
 - `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
 - `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
-- `pytest -q` runs `tests/` and `field/tests/` and prints `239 passed, 1 skipped, 2 deselected`. It needs no Ollama.
+- `pytest -q` runs `tests/` and `field/tests/` and prints `270 passed, 1 skipped, 2 deselected`. It needs no Ollama.
 - The two checks print `HELDOUT_ONCE_OK` and `README_DRIFT_OK`.
 
 The dev eval needs Ollama with the model `qwen3:14b` (`ollama pull qwen3:14b`):
@@ -230,7 +232,7 @@ Response shape for `/api/ask`:
 ```bash
 pip install -e ".[dev]"
 brew install libmagic        # macOS only, for python-magic
-pytest -q                    # 240 tests: 127 in tests/, 113 in field/tests/
+pytest -q                    # 271 tests: 158 in tests/, 113 in field/tests/
 ruff check src/ tests/ evals/
 ruff format --check src/ tests/ evals/
 cd web && npm run test:e2e   # needs the API on :8000

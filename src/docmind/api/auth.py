@@ -19,6 +19,7 @@ from docmind.core.auth import (
     create_access_token,
     get_current_principal,
 )
+from docmind.users import UserStore, users_db_path
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -64,9 +65,17 @@ async def issue_token(request: Request, body: TokenRequest):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Local login is disabled; sign in with SSO",
         )
-    users = request.app.state.users
+    # Users made by `docmind create-user` come first. The env-var accounts in
+    # app.state.users are a fallback until config.py can drop them (ADR-0002).
+    subject = UserStore(users_db_path(settings.upload_dir)).authenticate(
+        body.username, body.password
+    )
+    if subject is None and authenticate_user(
+        body.username, body.password, request.app.state.users
+    ):
+        subject = body.username
 
-    if not authenticate_user(body.username, body.password, users):
+    if subject is None:
         logger.warning("login_failed", username=body.username)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -75,13 +84,13 @@ async def issue_token(request: Request, body: TokenRequest):
         )
 
     token = create_access_token(
-        subject=body.username,
+        subject=subject,
         secret_key=settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
         expire_minutes=settings.jwt_expire_minutes,
     )
 
-    logger.info("token_issued", username=body.username)
+    logger.info("token_issued", username=subject)
     return TokenResponse(access_token=token)
 
 

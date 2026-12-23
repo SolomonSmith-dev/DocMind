@@ -18,6 +18,8 @@ Python 3.11, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2), Chr
 src/docmind/
   app.py              # App factory — routers, middleware, CORS, rate limiting
   config.py           # Pydantic Settings, all config via DOCMIND_ env vars
+  users.py            # SQLite user accounts (docmind.db), bcrypt hashes only
+  cli.py              # `docmind create-user` (never imports app.py)
   logging.py          # structlog JSON setup
   middleware.py        # Request ID middleware
   api/

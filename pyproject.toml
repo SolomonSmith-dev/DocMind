@@ -39,6 +39,7 @@ ocr = ["ocrmypdf==17.15.1"]
 anthropic = ["anthropic"]
 
 [project.scripts]
+docmind = "docmind.cli:main"
 field-ingest = "field.ingest:main"
 field-doctor = "field.doctor:main"
 
