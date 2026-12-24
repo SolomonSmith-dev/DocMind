@@ -238,9 +238,14 @@ class TestSessionStore:
         path = tmp_path / "docmind.db"
         first, second = SessionStore(path), SessionStore(path)
         assert first.get_or_create("shared", "alice").id == "shared"
-        # `second` has no cache and the row exists: it must not adopt alice's id.
+        # `get_or_create` finds alice's row first and makes a new id.
         mine = second.get_or_create("shared", "bob")
         assert mine.id != "shared" and mine.user_id == "bob"
+        # The race: bob's process missed the row, then alice's insert won. `_new`
+        # reads the owner back and must not hand bob alice's id.
+        raced = SessionStore(path)._new("shared", "bob")
+        assert raced.id != "shared" and raced.user_id == "bob"
+        assert SessionStore(path).get("shared").user_id == "alice"
 
     def test_a_held_session_keeps_writing_to_the_file_it_came_from(self, tmp_path):
         where = [tmp_path / "a.db"]
