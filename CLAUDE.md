@@ -33,8 +33,11 @@ src/docmind/
     embedding.py       # sentence-transformers model loading + encoding
     retrieval.py       # ChromaDB store/query with cosine similarity
     chat.py            # Prompt building, injection defense, Ollama calls
-    store.py           # In-memory document metadata store
-tests/                 # 163 pytest tests
+    cited_pages.py     # Cited pages read from the answer text
+    db.py              # Opens docmind.db (the shared SQLite file)
+    session.py         # Chat sessions in SQLite (cached, write-through)
+    store.py           # Document metadata and chunks in SQLite
+tests/                 # 210 pytest tests (127 more in field/tests/)
 ```
 
 ## Commands
@@ -48,7 +51,7 @@ tests/                 # 163 pytest tests
 
 ## Environment
 
-All config via `.env` with `DOCMIND_` prefix. Key vars: `DOCMIND_CHROMA_HOST`, `DOCMIND_OLLAMA_BASE_URL`, `DOCMIND_OLLAMA_MODEL`.
+All config via `.env` with `DOCMIND_` prefix. Key vars: `DOCMIND_CHROMA_HOST`, `DOCMIND_OLLAMA_BASE_URL`, `DOCMIND_OLLAMA_MODEL`, `DOCMIND_JWT_SECRET_KEY`. There are no env passwords: add users with `docmind create-user`. An unknown `DOCMIND_` key in `.env` stops boot. Types: `mypy src/docmind` is clean; `pyproject.toml` overrides cover the frozen files.
 
 ## Rules
 

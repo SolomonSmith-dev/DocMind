@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -8,10 +8,18 @@ from slowapi.util import get_remote_address
 
 from docmind.api import ask, auth, health, query, upload
 from docmind.config import Settings, check_boot_secrets
-from docmind.core.auth import build_users
 from docmind.core.retrieval import get_collection_metadata
+from docmind.core.session import session_store
+from docmind.core.store import document_store
 from docmind.logging import setup_logging
 from docmind.middleware import RequestIDMiddleware
+from docmind.users import users_db_path
+
+
+def _rate_limit_handler(request: Request, exc: Exception) -> Response:
+    """slowapi's handler, typed for Starlette (it takes a RateLimitExceeded)."""
+    assert isinstance(exc, RateLimitExceeded)
+    return _rate_limit_exceeded_handler(request, exc)
 
 
 def create_app() -> FastAPI:
@@ -41,15 +49,17 @@ def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0")
     app.state.settings = settings
     app.state.limiter = limiter
-    # Field mode keeps no local accounts: Keycloak owns identity.
-    app.state.users = (
-        {}
-        if settings.field_mode
-        else build_users(settings.admin_password, settings.demo_password)
-    )
+
+    # Documents and sessions share the users' SQLite file. The path is read
+    # from the live settings on each call, and a new app starts with no cache.
+    def db_path() -> Path:
+        return users_db_path(app.state.settings.upload_dir)
+
+    document_store.bind(db_path)
+    session_store.bind(db_path)
 
     # Exception handler for rate limit exceeded
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
 
     # CORS -- explicit origins, no wildcard
     app.add_middleware(

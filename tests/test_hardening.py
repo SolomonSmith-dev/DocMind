@@ -30,8 +30,7 @@ def app(tmp_path):
     app.state.settings.upload_dir = str(tmp_path / "uploads")
     app.state.settings.chroma_port = 0
     app.state.settings.upload_rate_limit = "10000/minute"
-    document_store._documents = {}
-    document_store._ingested = {}
+    document_store.reset()
     reset_client()
     upload_router.limiter._storage.reset()
     return app
@@ -57,27 +56,19 @@ def test_list_documents_is_owner_scoped(app, sample_txt_bytes):
 def test_boot_refuses_default_jwt_secret(monkeypatch):
     monkeypatch.delenv("DOCMIND_ALLOW_INSECURE_DEFAULTS", raising=False)
     monkeypatch.delenv(SECRET_ENV, raising=False)
-    monkeypatch.setenv("DOCMIND_ADMIN_PASSWORD", "a-strong-admin-pass-1")
-    monkeypatch.setenv("DOCMIND_DEMO_PASSWORD", "a-strong-demo-pass-1")
-    with pytest.raises(RuntimeError, match="default"):
+    with pytest.raises(RuntimeError, match="default JWT secret"):
         create_app()
 
 
-def test_boot_refuses_default_passwords(monkeypatch):
+def test_boot_ok_with_a_configured_jwt_secret_and_no_passwords(monkeypatch):
     monkeypatch.delenv("DOCMIND_ALLOW_INSECURE_DEFAULTS", raising=False)
     monkeypatch.setenv(SECRET_ENV, "x" * 48)
-    monkeypatch.delenv("DOCMIND_ADMIN_PASSWORD", raising=False)
-    monkeypatch.delenv("DOCMIND_DEMO_PASSWORD", raising=False)
-    with pytest.raises(RuntimeError, match="default"):
-        create_app()
-
-
-def test_boot_ok_with_configured_secrets(monkeypatch):
-    monkeypatch.delenv("DOCMIND_ALLOW_INSECURE_DEFAULTS", raising=False)
-    monkeypatch.setenv(SECRET_ENV, "x" * 48)
-    monkeypatch.setenv("DOCMIND_ADMIN_PASSWORD", "a-strong-admin-pass-1")
-    monkeypatch.setenv("DOCMIND_DEMO_PASSWORD", "a-strong-demo-pass-1")
     assert create_app() is not None
+
+
+def test_there_are_no_env_password_settings():
+    # Users are made with `docmind create-user` (ADR-0002, ticket 48).
+    assert not {"admin_password", "demo_password"} & set(Settings.model_fields)
 
 
 def test_explicit_opt_in_allows_defaults(monkeypatch):

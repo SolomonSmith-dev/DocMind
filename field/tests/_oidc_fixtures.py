@@ -27,13 +27,12 @@ def prepare_test_app(app: FastAPI, tmp_path: Path) -> FastAPI:
     app.state.settings.chroma_port = 0
     app.state.settings.upload_rate_limit = "10000/minute"
     app.state.settings.ask_rate_limit = "10000/minute"
-    document_store._documents = {}
-    document_store._ingested = {}
+    document_store.reset()
     reset_client()
     ask_router.limiter._storage.reset()
     auth_router.limiter._storage.reset()
     upload_router.limiter._storage.reset()
-    session_store._sessions = {}
+    session_store.reset()
     return app
 
 

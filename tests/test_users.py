@@ -193,12 +193,12 @@ class TestLoginWithCliUser:
         assert _login(app_in_tmp, "alice", "x" * 200).status_code == 401
 
     @pytest.mark.parametrize("name", ["demo", "admin"])
-    def test_overlong_password_for_an_env_account_is_401_not_500(
-        self, app_in_tmp, name
-    ):
-        assert _login(app_in_tmp, name, "x" * 200).status_code == 401
+    def test_the_old_env_accounts_are_gone(self, app_in_tmp, name):
+        # DOCMIND_ADMIN_PASSWORD and DOCMIND_DEMO_PASSWORD were removed (ticket 48).
+        for password in ("demo1234", "docmind-admin", "x" * 200):
+            assert _login(app_in_tmp, name, password).status_code == 401
 
-    def test_sqlite_user_with_an_env_account_name_ignores_the_env_password(
+    def test_a_user_named_demo_logs_in_with_its_own_password_only(
         self, app_in_tmp, tmp_path
     ):
         UserStore(tmp_path / "docmind.db").create("demo", PASSWORD)
@@ -206,7 +206,7 @@ class TestLoginWithCliUser:
         assert _login(app_in_tmp, "demo", PASSWORD).status_code == 200
 
     @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file modes")
-    def test_unreadable_users_file_never_falls_back_to_the_env_password(
+    def test_unreadable_users_file_is_a_500_not_a_failed_login(
         self, app_in_tmp, tmp_path
     ):
         db = tmp_path / "docmind.db"
@@ -223,7 +223,7 @@ class TestLoginWithCliUser:
         assert resp.status_code == 500
 
     @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file modes")
-    def test_unreadable_data_folder_never_falls_back_to_the_env_password(
+    def test_unreadable_data_folder_is_a_500_not_a_failed_login(
         self, app_in_tmp, tmp_path
     ):
         data = tmp_path / "data"
@@ -243,7 +243,3 @@ class TestLoginWithCliUser:
     def test_unknown_user_is_refused_when_no_file_exists(self, app_in_tmp, tmp_path):
         assert _login(app_in_tmp, "alice", PASSWORD).status_code == 401
         assert not (tmp_path / "docmind.db").exists()
-
-    def test_env_var_accounts_still_work_as_a_fallback(self, app_in_tmp):
-        resp = _login(app_in_tmp, "demo", "demo1234")
-        assert resp.status_code == 200

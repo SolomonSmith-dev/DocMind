@@ -212,9 +212,8 @@ def reset_state(client) -> None:
     # sees the last pass. Delete the collection.
     if settings.chroma_collection in [c.name for c in chroma.list_collections()]:
         chroma.delete_collection(settings.chroma_collection)
-    document_store._documents = {}
-    document_store._ingested = {}
-    session_store._sessions = {}
+    document_store.reset()
+    session_store.reset()
     reset_limiters()
 
 
@@ -228,8 +227,14 @@ def _expect_ok(response, what: str) -> dict:
 
 def login(client, username: str = RUN0_USER) -> None:
     """Get a new local token (they last 60 minutes) and put it on the client."""
+    from docmind.users import UserStore, users_db_path
+
     reset_limiters()
-    password = client.app.state.settings.demo_password
+    # The run owns a temp data folder, so it makes its own account (ADR-0002).
+    password = "run0-" + hashlib.sha256(username.encode()).hexdigest()[:16]
+    store = UserStore(users_db_path(client.app.state.settings.upload_dir))
+    if not store.exists(username):
+        store.create(username, password)
     response = client.post(
         "/api/auth/token", json={"username": username, "password": password}
     )

@@ -511,7 +511,7 @@ def test_field_mode_runner_with_a_stand_in_model(monkeypatch, field_chroma_colle
         with pytest.raises(run.RunAbortError, match="dev split only"):
             run.field(_field_args(split="heldout", sweep_threshold=True), [])
     finally:
-        session_store._sessions = {}
+        session_store.reset()
     assert {k: v for k, v in os.environ.items() if k.startswith("DOCMIND_")} == before
     # The sweep flag needs field mode. This aborts before any file is written.
     bad = [

@@ -274,7 +274,7 @@ def test_anthropic_backend_needs_both_prices_and_reports_cost(
     try:
         report = run.field(args, run.load_questions("dev")[:6])
     finally:
-        session_store._sessions = {}
+        session_store.reset()
     rows = report["questions"]
     assert len(rows) == 6 and len(asked) >= 1
     assert clients == [{"api_key": "test-key"}] * len(asked)
