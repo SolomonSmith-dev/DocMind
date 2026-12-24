@@ -55,6 +55,33 @@ markers = [
     "heldout: runs held-out questions; excluded by default",
 ]
 
+# `mypy src/docmind` is clean for every file that is not frozen. The overrides
+# below cover errors in files the held-out gate freezes
+# (field/eval/check_heldout_once.py); fix them only with a new held-out run.
+[tool.mypy]
+python_version = "3.11"
+
+# These libraries ship no type stubs. (PyMuPDF, openpyxl and PyYAML are in
+# frozen files; the Anthropic SDK is an optional extra.)
+[[tool.mypy.overrides]]
+module = ["fitz", "openpyxl", "yaml", "anthropic"]
+ignore_missing_imports = true
+
+# Frozen: src/docmind/core/retrieval.py (ChromaDB metadata and embedding types)
+[[tool.mypy.overrides]]
+module = ["docmind.core.retrieval"]
+disable_error_code = ["arg-type", "assignment", "index"]
+
+# Frozen: src/docmind/core/chat.py (the Ollama client overloads)
+[[tool.mypy.overrides]]
+module = ["docmind.core.chat"]
+disable_error_code = ["call-overload", "assignment"]
+
+# Frozen: field/acl.py (the access-rule dict types)
+[[tool.mypy.overrides]]
+module = ["field.acl"]
+disable_error_code = ["assignment", "arg-type"]
+
 [tool.ruff]
 target-version = "py311"
 src = ["src", "."]
