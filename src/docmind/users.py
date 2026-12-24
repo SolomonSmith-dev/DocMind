@@ -89,8 +89,12 @@ class UserStore:
                     "SELECT password_hash FROM users WHERE username = ?", (name,)
                 ).fetchone()
         except sqlite3.OperationalError as exc:
-            if not self.path.exists() or "no such table" in str(exc):
-                return None  # no file, or no table yet: nobody is stored
+            try:
+                self.path.stat()  # unlike exists(), this does not hide EACCES
+            except FileNotFoundError:
+                return None  # no file: nobody is stored
+            if "no such table" in str(exc):
+                return None  # file with no table yet: nobody is stored
             raise  # locked or unreadable: fail closed, never "no such user"
         return None if row is None else row[0]
 

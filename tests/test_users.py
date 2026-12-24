@@ -222,6 +222,24 @@ class TestLoginWithCliUser:
             db.chmod(0o600)
         assert resp.status_code == 500
 
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file modes")
+    def test_unreadable_data_folder_never_falls_back_to_the_env_password(
+        self, app_in_tmp, tmp_path
+    ):
+        data = tmp_path / "data"
+        UserStore(data / "docmind.db").create("demo", PASSWORD)
+        app_in_tmp.state.settings.upload_dir = str(data / "uploads")
+        data.chmod(0)
+        try:
+            with TestClient(app_in_tmp, raise_server_exceptions=False) as c:
+                resp = c.post(
+                    "/api/auth/token",
+                    json={"username": "demo", "password": "demo1234"},
+                )
+        finally:
+            data.chmod(0o700)
+        assert resp.status_code == 500
+
     def test_unknown_user_is_refused_when_no_file_exists(self, app_in_tmp, tmp_path):
         assert _login(app_in_tmp, "alice", PASSWORD).status_code == 401
         assert not (tmp_path / "docmind.db").exists()
