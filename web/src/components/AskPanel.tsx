@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { AskResult, askQuestion, errorColor } from "../api";
-import SourceCard from "./SourceCard";
+import SourceCard from "./CitationCard"; // file name kept: field/SEAMS.md lists it
 
 // Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames)
 const GB_TITLE = "Layout adapted from Gee's Bend quilt block geometry";

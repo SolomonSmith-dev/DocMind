@@ -37,7 +37,7 @@ src/docmind/
     db.py              # Opens docmind.db (the shared SQLite file)
     session.py         # Chat sessions in SQLite (cached, write-through)
     store.py           # Document metadata and chunks in SQLite
-tests/                 # 210 pytest tests (127 more in field/tests/)
+tests/                 # 219 pytest tests (127 more in field/tests/)
 ```
 
 ## Commands

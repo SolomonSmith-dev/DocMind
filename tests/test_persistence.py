@@ -5,6 +5,7 @@ the stores again and starts with no cache, so everything it shows came from the
 SQLite file (docmind.db, the file that holds users).
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -217,6 +218,40 @@ class TestSessionStore:
         store.reset()
         assert store.get("s") is None
         assert SessionStore(path).get("s") is None
+
+    def test_two_users_naming_one_new_id_at_once_never_share_it(self, tmp_path):
+        path = tmp_path / "docmind.db"
+        store = SessionStore(path)
+
+        def ask(i):
+            user = f"user{i % 2}"
+            return user, store.get_or_create("race", user)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(ask, range(40)))
+        assert all(session.user_id == user for user, session in results)
+        holders = {user for user, session in results if session.id == "race"}
+        assert len(holders) == 1  # one user holds the id; the other got new ids
+        assert SessionStore(path).get("race").user_id == holders.pop()
+
+    def test_an_id_taken_by_another_process_gives_a_new_session(self, tmp_path):
+        path = tmp_path / "docmind.db"
+        first, second = SessionStore(path), SessionStore(path)
+        assert first.get_or_create("shared", "alice").id == "shared"
+        # `second` has no cache and the row exists: it must not adopt alice's id.
+        mine = second.get_or_create("shared", "bob")
+        assert mine.id != "shared" and mine.user_id == "bob"
+
+    def test_a_held_session_keeps_writing_to_the_file_it_came_from(self, tmp_path):
+        where = [tmp_path / "a.db"]
+        store = SessionStore(lambda: where[0])
+        held = store.get_or_create("s1", "alice")
+        where[0] = tmp_path / "b.db"  # the upload folder changes while it is held
+        held.add_turn("q", "a")
+        assert [
+            t.question for t in SessionStore(tmp_path / "a.db").get("s1").turns
+        ] == ["q"]
+        assert SessionStore(tmp_path / "b.db").get("s1") is None
 
     def test_without_a_file_sessions_live_in_memory(self):
         store = SessionStore()

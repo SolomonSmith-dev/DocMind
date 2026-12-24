@@ -8,9 +8,11 @@ only. It never calls the model and never reads the index.
 import re
 from collections.abc import Sequence
 
-_DASH = r"\s*[-–—]\s*|\s+to\s+"
+# A hyphen takes no spaces and an em-dash is not a range, so "page 2 - 5 units"
+# and "page 2 — 5 units are vacant" name page 2 only.
+_DASH = r"-|\s*–\s*|\s+to\s+"
 _RANGE = rf"\d+(?:(?:{_DASH})\d+)?"
-_LIST = rf"{_RANGE}(?:\s*(?:,|&|and)\s*{_RANGE})*"
+_LIST = rf"{_RANGE}(?:\s*(?:,\s*(?:and|&)|,|&|and)\s*{_RANGE})*"
 # "pages 2, 3 and 5" and "pp. 2-4" take a list. "page 2" and "p. 2" take one
 # number or range, so "page 3, 2025 policy" does not name page 2025.
 _PLURAL = rf"\b(?:pages|pp)\b\.?\s*[=:]?\s*(?P<many>{_LIST})"
@@ -32,8 +34,7 @@ def extract_cited_pages(answer: str) -> list[int]:
     for match in _PAGES_RE.finditer(answer):
         for low, high in _NUMBER_RE.findall(match["many"] or match["one"]):
             start, end = int(low), int(high or low)
-            if end < start:
-                continue
+            end = max(start, end)  # "5-2" is not a range: it names page 5
             span = (
                 range(start, end + 1) if end - start < MAX_RANGE_PAGES else (start, end)
             )
