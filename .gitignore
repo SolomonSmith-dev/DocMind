@@ -12,6 +12,7 @@ build/
 # Data
 data/uploads/*
 !data/uploads/.gitkeep
+data/*.db
 
 # IDE
 .vscode/

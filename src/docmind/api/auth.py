@@ -15,10 +15,10 @@ from slowapi.util import get_remote_address
 
 from docmind.core.auth import (
     Principal,
-    authenticate_user,
     create_access_token,
     get_current_principal,
 )
+from docmind.users import UserStore, users_db_path
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -64,9 +64,13 @@ async def issue_token(request: Request, body: TokenRequest):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Local login is disabled; sign in with SSO",
         )
-    users = request.app.state.users
+    # Only users made by `docmind create-user` can log in (ADR-0002). An
+    # unreadable users file raises: it is a 500, never "no such user".
+    subject = UserStore(users_db_path(settings.upload_dir)).authenticate(
+        body.username, body.password
+    )
 
-    if not authenticate_user(body.username, body.password, users):
+    if subject is None:
         logger.warning("login_failed", username=body.username)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -75,13 +79,13 @@ async def issue_token(request: Request, body: TokenRequest):
         )
 
     token = create_access_token(
-        subject=body.username,
+        subject=subject,
         secret_key=settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
         expire_minutes=settings.jwt_expire_minutes,
     )
 
-    logger.info("token_issued", username=body.username)
+    logger.info("token_issued", username=subject)
     return TokenResponse(access_token=token)
 
 

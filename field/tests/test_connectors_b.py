@@ -17,7 +17,7 @@ import openpyxl
 import pytest
 from pydantic import ValidationError
 
-from docmind.api.ask import CitationInfo
+from docmind.api.ask import SourceInfo
 from docmind.api.query import Source
 from docmind.core import chat, ingest, retrieval, security
 from docmind.core.embedding import generate_embeddings
@@ -336,8 +336,8 @@ def test_integer_page_number_contract_preserved(field_chroma_collection):
     assert (old[0].page_number, old[0].page_label) == (3, None)
 
     source = {"text": "t", "score": 0.5, "document_id": "d", "source_filename": "f"}
-    citation = {"source_filename": "f", "text_snippet": "t"}
-    for model, fields in ((Source, source), (CitationInfo, citation)):
+    cited_source = {"source_filename": "f", "text_snippet": "t"}
+    for model, fields in ((Source, source), (SourceInfo, cited_source)):
         assert model(page_number=3, **fields).page_label is None
         labelled_model = model(page_number=1, page_label="Log:13-22", **fields)
         assert labelled_model.model_dump()["page_number"] == 1

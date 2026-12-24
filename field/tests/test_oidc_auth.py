@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from docmind.app import create_app
 from docmind.config import DEFAULT_JWT_SECRET
 from docmind.core.auth import create_access_token
+from docmind.users import UserStore
 from field.oidc_test_harness import USERS, LocalOidcHarness
 from field.tests._oidc_fixtures import prepare_test_app
 
@@ -167,7 +168,6 @@ def test_field_mode_rejects_local_token_403_and_unmounts_upload_and_documents_40
     field_test_client, mock_jwks_server
 ):
     client = field_test_client
-    assert client.app.state.users == {}
     login = client.post(
         "/api/auth/token", json={"username": "admin", "password": "docmind-admin"}
     )
@@ -201,12 +201,7 @@ def test_field_mode_rejects_local_token_403_and_unmounts_upload_and_documents_40
 def test_field_mode_boots_without_local_passwords_and_fails_without_oidc_even_with_insecure_defaults(  # noqa: E501
     monkeypatch, rsa_oidc_keypair
 ):
-    for name in (
-        "DOCMIND_JWT_SECRET_KEY",
-        "DOCMIND_ADMIN_PASSWORD",
-        "DOCMIND_DEMO_PASSWORD",
-    ):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("DOCMIND_JWT_SECRET_KEY", raising=False)
     env = rsa_oidc_keypair.env()
 
     # Control: the same defaults refuse to boot outside field mode.
@@ -222,7 +217,7 @@ def test_field_mode_boots_without_local_passwords_and_fails_without_oidc_even_wi
             monkeypatch.setenv("DOCMIND_ALLOW_INSECURE_DEFAULTS", insecure)
         for name, value in env.items():
             monkeypatch.setenv(name, value)
-        assert create_app().state.users == {}
+        assert create_app() is not None
         for name in (
             "DOCMIND_OIDC_ISSUER_URL",
             "DOCMIND_OIDC_JWKS_URL",
@@ -237,6 +232,7 @@ def test_field_mode_boots_without_local_passwords_and_fails_without_oidc_even_wi
 def test_non_field_mode_keeps_local_login_and_upload(monkeypatch, tmp_path):
     monkeypatch.delenv("DOCMIND_FIELD_MODE", raising=False)
     app = prepare_test_app(create_app(), tmp_path)
+    UserStore(tmp_path / "docmind.db").create("admin", "docmind-admin")
     with TestClient(app) as client:
         login = client.post(
             "/api/auth/token", json={"username": "admin", "password": "docmind-admin"}

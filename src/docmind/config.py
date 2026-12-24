@@ -30,12 +30,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:5173"]
-    # Override DOCMIND_ADMIN_PASSWORD / DOCMIND_DEMO_PASSWORD in production.
-    admin_password: str = "docmind-admin"
-    demo_password: str = "demo1234"
 
     # Set DOCMIND_ALLOW_INSECURE_DEFAULTS=true only for local dev and tests.
-    # Otherwise boot refuses the built-in secrets and passwords.
+    # Otherwise boot refuses the built-in JWT secret. Users are not settings:
+    # add one with `docmind create-user` (ADR-0002).
     allow_insecure_defaults: bool = False
 
     # Field mode: OIDC (Keycloak) auth replaces local login and upload.
@@ -71,12 +69,10 @@ class Settings(BaseSettings):
 
 
 DEFAULT_JWT_SECRET = Settings.model_fields["jwt_secret_key"].default
-DEFAULT_ADMIN_PASSWORD = Settings.model_fields["admin_password"].default
-DEFAULT_DEMO_PASSWORD = Settings.model_fields["demo_password"].default
 
 
 def check_boot_secrets(settings: Settings) -> None:
-    """Refuse to start with the built-in JWT secret or default passwords.
+    """Refuse to start with the built-in JWT secret.
 
     Field mode needs OIDC settings instead of local secrets. Its check runs
     before the insecure-defaults escape so that flag can never disable it.
@@ -103,16 +99,9 @@ def check_boot_secrets(settings: Settings) -> None:
         return
     if settings.allow_insecure_defaults:
         return
-    problems = []
     if settings.jwt_secret_key == DEFAULT_JWT_SECRET:
-        problems.append("DOCMIND_JWT_SECRET_KEY")
-    if settings.admin_password == DEFAULT_ADMIN_PASSWORD:
-        problems.append("DOCMIND_ADMIN_PASSWORD")
-    if settings.demo_password == DEFAULT_DEMO_PASSWORD:
-        problems.append("DOCMIND_DEMO_PASSWORD")
-    if problems:
         raise RuntimeError(
-            "Refusing to boot with default secrets: set "
-            + ", ".join(problems)
-            + " (or DOCMIND_ALLOW_INSECURE_DEFAULTS=true for local dev only)."
+            "Refusing to boot with the default JWT secret: set "
+            "DOCMIND_JWT_SECRET_KEY "
+            "(or DOCMIND_ALLOW_INSECURE_DEFAULTS=true for local dev only)."
         )

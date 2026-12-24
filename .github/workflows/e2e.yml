@@ -28,6 +28,9 @@ jobs:
       - name: Install Python deps
         run: pip install ".[dev]"
 
+      - name: Create the e2e user
+        run: printf '%s\n' demo1234 | docmind create-user demo --password-stdin
+
       - name: Start API server
         run: uvicorn docmind.app:app --host 0.0.0.0 --port 8000 &
         env:

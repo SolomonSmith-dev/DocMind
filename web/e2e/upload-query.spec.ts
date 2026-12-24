@@ -46,5 +46,8 @@ test.describe("DocMind upload + query happy path", () => {
 
     // Wait for answer to appear (spinner disappears, result box appears)
     await expect(page.locator("text=confidence")).toBeVisible({ timeout: 30_000 });
+    // Sources are a separate, collapsed list. Cited pages show only when the
+    // answer text names a page, which a stand-in model may not do.
+    await expect(page.getByText(/^Sources \(\d+\)/)).toBeVisible();
   });
 });

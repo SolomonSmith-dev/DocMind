@@ -40,12 +40,14 @@ const REPORT = {
 };
 
 const CITED = {
-  answer: "The 2026 rent increase for unit 4B is 3.1 percent. The change takes effect on 1 March.",
-  citations: [
+  answer: "The 2026 rent increase for unit 4B is 3.1 percent (page 7). The change takes effect on 1 March.",
+  // What the search returned. Only page 7 is named in the answer text.
+  sources: [
     { page_number: 1, source_filename: "rent_roll_2026.xlsx", text_snippet: "Unit 4B, rent 1,850.00", page_label: "RentRoll:2-11" },
     { page_number: 1, source_filename: "tenant_notice.eml", text_snippet: "The increase starts on 1 March.", page_label: "msg:1" },
     { page_number: 7, source_filename: "lease_unit_4b.pdf", text_snippet: "Rent may rise once each year.", page_label: null },
   ],
+  citations: [{ page_number: 7, source_filename: "lease_unit_4b.pdf" }],
   model: "mock-model",
   chunks_used: 3,
   confidence: 0.82,
@@ -55,6 +57,7 @@ const CITED = {
 };
 const REFUSAL = {
   answer: "I cannot answer that from the documents I can read.",
+  sources: [],
   citations: [],
   model: "mock-model",
   chunks_used: 0,
@@ -150,7 +153,8 @@ test("test_refusal_renders_neutral_without_red_or_low_badge", async ({ page }) =
   await ask(page, "What is Devon's salary?");
   await expect(page.getByText(REFUSAL.answer)).toBeVisible();
   await expect(page.getByText("(low)")).toHaveCount(0);
-  await expect(page.getByText("Sources")).toHaveCount(0);
+  await expect(page.getByText(/^Sources/)).toHaveCount(0);
+  await expect(page.getByText("Cited pages")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^\[\d\]/ })).toHaveCount(0);
 
   const box = page.getByText(REFUSAL.answer).locator("xpath=..");
@@ -162,24 +166,48 @@ test("test_refusal_renders_neutral_without_red_or_low_badge", async ({ page }) =
   expect(inks).not.toContain(accent);
 });
 
-test("test_citation_card_omits_p_prefix_on_xlsx_and_eml_locators", async ({ page }) => {
+test("test_cited_pages_and_collapsible_sources_are_separate", async ({ page }) => {
   await mockFieldBackend(page);
   await page.route("**/api/ask", (route) => route.fulfill({ json: CITED }));
   await signIn(page);
   await ask(page, "What is the rent increase?");
 
+  // Cited pages: only what the answer text names, above the answer.
+  await expect(page.getByText("Cited pages")).toBeVisible();
+  const cited = page.getByRole("list", { name: "Cited pages list" }).getByRole("listitem");
+  await expect(cited).toHaveCount(1);
+  await expect(cited).toHaveText("lease_unit_4b.pdf p.7");
+
+  // Sources: closed at first, a separate list of everything the search returned.
+  const toggle = page.getByText("Sources (3)");
+  await expect(toggle).toBeVisible();
   const cards = page.getByRole("button", { name: /^\[\d\]/ });
+  await expect(cards).toHaveCount(0);
+  await toggle.click();
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(0)).toContainText("RentRoll:2-11");
   await expect(cards.nth(1)).toContainText("msg:1");
   await expect(cards.nth(2)).toContainText("p.7");
   await expect(page.getByText("p.RentRoll:2-11")).toHaveCount(0);
   await expect(page.getByText("p.msg:1")).toHaveCount(0);
+  await toggle.click();
+  await expect(cards).toHaveCount(0);
 
-  // The role chip and the sources sit above the answer text.
+  // The role chip and the Cited pages sit above the answer text.
   const answerTop = (await page.getByText(CITED.answer).boundingBox())!.y;
   expect((await page.getByText("managers", { exact: true }).boundingBox())!.y).toBeLessThan(answerTop);
-  expect((await cards.nth(2).boundingBox())!.y).toBeLessThan(answerTop);
+  expect((await cited.boundingBox())!.y).toBeLessThan(answerTop);
+});
+
+test("test_an_answer_that_names_no_page_shows_sources_and_no_cited_pages", async ({ page }) => {
+  await mockFieldBackend(page);
+  await page.route("**/api/ask", (route) =>
+    route.fulfill({ json: { ...CITED, answer: "The rent rises once each year.", citations: [] } }),
+  );
+  await signIn(page);
+  await ask(page, "What is the rent increase?");
+  await expect(page.getByText("Cited pages")).toHaveCount(0);
+  await expect(page.getByText("Sources (3)")).toBeVisible();
 });
 
 test("test_ingest_report_tab_visible_for_managers_and_hidden_for_leasing", async ({ page, browser }) => {
