@@ -157,10 +157,68 @@ class TestAskEndpoint:
         assert resp.status_code == 200
         data = resp.json()
         assert "answer" in data
-        assert "citations" in data
         assert data["chunks_used"] > 0
         # Should get fallback since Ollama isn't running
         assert data["model"] == "fallback"
+        # The fallback lists the chunks as Sources and cites no page itself.
+        assert data["sources"]
+        assert data["citations"] == []
+
+    @staticmethod
+    def _upload(client, sample_pdf_bytes):
+        # An own collection: the ephemeral Chroma client outlives each test.
+        client.app.state.settings.chroma_collection = "ask_sources"
+        resp = client.post(
+            "/api/upload",
+            files={"file": ("test.pdf", sample_pdf_bytes, "application/pdf")},
+        )
+        assert resp.status_code == 201
+
+    @staticmethod
+    def _ask_with_answer(client, mock_ollama, answer):
+        mock_ollama.Client.return_value.chat.return_value = {
+            "message": {"content": answer}
+        }
+        resp = client.post("/api/ask", json={"question": "What is this?"})
+        assert resp.status_code == 200
+        return resp.json()
+
+    @patch("docmind.core.chat.ollama_lib")
+    def test_sources_and_cited_pages_are_separate(
+        self, mock_ollama, client, sample_pdf_bytes
+    ):
+        self._upload(client, sample_pdf_bytes)
+        data = self._ask_with_answer(client, mock_ollama, "It is a test (page 1).")
+        assert data["model"] != "fallback"
+        assert data["sources"]
+        assert all(
+            set(s) == {"page_number", "source_filename", "text_snippet", "page_label"}
+            for s in data["sources"]
+        )
+        assert data["sources"][0]["source_filename"] == "test.pdf"
+        assert data["citations"] == [{"page_number": 1, "source_filename": "test.pdf"}]
+
+    @patch("docmind.core.chat.ollama_lib")
+    def test_an_answer_naming_no_page_has_no_cited_pages(
+        self, mock_ollama, client, sample_pdf_bytes
+    ):
+        self._upload(client, sample_pdf_bytes)
+        data = self._ask_with_answer(client, mock_ollama, "It is a test document.")
+        assert data["sources"]
+        assert data["citations"] == []
+
+    @patch("docmind.core.chat.ollama_lib")
+    def test_a_cited_page_no_source_has_an_empty_filename(
+        self, mock_ollama, client, sample_pdf_bytes
+    ):
+        self._upload(client, sample_pdf_bytes)
+        data = self._ask_with_answer(
+            client, mock_ollama, "See pages 1 and 9 for the details."
+        )
+        assert data["citations"] == [
+            {"page_number": 1, "source_filename": "test.pdf"},
+            {"page_number": 9, "source_filename": ""},
+        ]
 
     def test_ask_empty_collection(self, client):
         client.app.state.settings.chroma_collection = "empty_ask"

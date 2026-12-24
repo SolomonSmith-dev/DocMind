@@ -44,6 +44,8 @@ FIXED = {
     "input_tokens": None,
     "output_tokens": None,
 }
+# The same refusal as /api/ask sends it: Sources and citations are both empty.
+FIXED_BODY = {**FIXED, "sources": []}
 PARAPHRASES = [
     UNIFORM_REFUSAL_TEXT,
     f"  {UNIFORM_REFUSAL_TEXT.upper()}\nConfidence: 2/10",
@@ -289,7 +291,7 @@ def _assert_refusal_uniformity(monkeypatch, client, harness, rows: list[dict]) -
 
     # Denied rows and out-of-corpus rows, by any route: one payload, every field.
     for bodies in (after_model, before_model, no_group):
-        assert bodies == [FIXED] * 10
+        assert bodies == [FIXED_BODY] * 10
     assert not any(name in json.dumps(bodies) for name in forbidden)
 
 

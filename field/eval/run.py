@@ -402,7 +402,10 @@ def score_row(
             answer=answer,
             parsed_citations=parsed,
         )
-        seen |= {item["source_filename"] for item in response["citations"]}
+        # `sources` is the chunk list. The old shape had it under `citations`,
+        # so both keys are read: a row is the same for either shape (ADR-0001).
+        for key in ("sources", "citations"):
+            seen |= {item["source_filename"] for item in response.get(key, [])}
         if answerable:
             row["answer_correct"] = not refused and all(
                 contains(text, answer) for text in question["must_contain"]
@@ -699,6 +702,7 @@ def is_uniform_refusal(response: dict) -> bool:
     """True when `/api/ask` gave the one fixed refusal, in every field."""
     return (
         response["answer"] == UNIFORM_REFUSAL
+        and response.get("sources", []) == []
         and response["citations"] == []
         and response["chunks_used"] == 0
         and response["model"] == "none"

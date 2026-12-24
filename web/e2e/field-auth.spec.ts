@@ -110,6 +110,7 @@ test("test_field_mode_ignores_stale_session_storage_token", async ({ page }) => 
     return route.fulfill({
       json: {
         answer: "Forty units.",
+        sources: [],
         citations: [],
         model: "mock",
         chunks_used: 1,

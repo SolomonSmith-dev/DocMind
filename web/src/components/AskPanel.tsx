@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { AskResult, askQuestion, errorColor } from "../api";
-import CitationCard from "./CitationCard";
+import SourceCard from "./SourceCard";
 
 // Source tradition: Gee's Bend quilts (improvised asymmetric block grids and housetop nested frames)
 const GB_TITLE = "Layout adapted from Gee's Bend quilt block geometry";
@@ -75,7 +75,7 @@ export default function AskPanel({ role = "local" }: { role?: string }) {
           {error && <p style={{ ...styles.error, color: errorColor(error) }} role="alert">{error}</p>}
 
           {!result && !loading && !error && (
-            <p style={styles.status}>No answer yet. Ask a question and the sources show here first.</p>
+            <p style={styles.status}>No answer yet. Ask a question and the answer shows here, with its cited pages and sources.</p>
           )}
 
           {result && (
@@ -96,18 +96,30 @@ export default function AskPanel({ role = "local" }: { role?: string }) {
                 <span style={styles.chunks}>{result.chunks_used} chunk(s) used</span>
               </div>
               {!refused && result.citations.length > 0 && (
-                <div style={styles.citations}>
-                  <p style={styles.citationsLabel}>Sources</p>
-                  <div style={styles.citationList}>
-                    {result.citations.map((c, i) => (
-                      <CitationCard key={i} citation={c} index={i} />
+                <div style={styles.cited}>
+                  <p style={styles.citedLabel}>Cited pages</p>
+                  <ul style={styles.citedList} aria-label="Cited pages list">
+                    {result.citations.map((c) => (
+                      <li key={`${c.source_filename}:${c.page_number}`} style={styles.citedPage}>
+                        {c.source_filename ? `${c.source_filename} p.${c.page_number}` : `p.${c.page_number}`}
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
               <p style={{ ...styles.answer, color: refused ? "var(--text-2)" : "var(--text)" }}>
                 {result.answer}
               </p>
+              {!refused && result.sources.length > 0 && (
+                <details style={styles.sources}>
+                  <summary style={styles.sourcesSummary}>Sources ({result.sources.length})</summary>
+                  <div style={styles.sourceList}>
+                    {result.sources.map((s, i) => (
+                      <SourceCard key={i} source={s} index={i} />
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
           )}
         </div>
@@ -183,12 +195,39 @@ const styles: Record<string, React.CSSProperties> = {
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
   },
-  citations: { marginBottom: "var(--space-2)" },
-  citationsLabel: {
+  cited: { marginBottom: "var(--space-2)" },
+  citedLabel: {
     fontSize: "var(--text-xs)",
     fontWeight: 600,
     color: "var(--text-2)",
     marginBottom: "var(--space-1)",
   },
-  citationList: { display: "flex", flexDirection: "column", gap: "var(--space-1)" },
+  citedList: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "var(--space-1)",
+    listStyle: "none",
+    padding: 0,
+    margin: 0,
+  },
+  citedPage: {
+    padding: "0 var(--space-1)",
+    border: "1px solid var(--border-strong)",
+    borderRadius: "calc(var(--radius) / 2)",
+    fontFamily: "var(--font-mono)",
+    fontSize: "var(--text-xs)",
+    color: "var(--text)",
+    overflowWrap: "anywhere",
+  },
+  sources: { marginTop: "var(--space-2)" },
+  sourcesSummary: {
+    minHeight: 44,
+    display: "flex",
+    alignItems: "center",
+    fontSize: "var(--text-xs)",
+    fontWeight: 600,
+    color: "var(--text-2)",
+    cursor: "pointer",
+  },
+  sourceList: { display: "flex", flexDirection: "column", gap: "var(--space-1)" },
 };

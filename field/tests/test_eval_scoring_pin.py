@@ -3,11 +3,14 @@
 `score_row` and `is_uniform_refusal` read the response. The rows they give are
 the measurement, so a change to the response shape (ADR-0001: `sources` and
 `citations` split) must not move them. Each GOLDEN row below was produced by
-the runner on the old shape, where `citations` held the retrieved Sources.
+the runner on the old shape, where `citations` held the retrieved Sources, and
+the same rows must come from the new shape. Written and passed on the
+unchanged run.py first (commit 44d1fa1).
 """
 
 import pytest
 
+from docmind.core.cited_pages import cited_pages
 from field.eval import run
 
 SOURCES = [
@@ -62,17 +65,28 @@ DENY_QUESTION = {
 }
 
 
-def _response(answer, sources, cited, **extra):
-    """An /api/ask body, in the shape the runner reads today."""
-    return {
+SHAPES = ["old", "new"]
+
+
+def _response(shape, answer, sources, **extra):
+    """An /api/ask body. `old`: `citations` holds the Sources. `new`: `sources`
+    holds them and `citations` holds the pages the answer names (ADR-0001)."""
+    body = {
         "answer": answer,
-        "citations": sources,
         "model": "llama3.2",
         "chunks_used": len(sources),
         "confidence": 0.8,
         "low_confidence": False,
         **extra,
     }
+    if shape == "old":
+        return {**body, "citations": sources}
+    pairs = [(s["page_number"], s["source_filename"]) for s in sources]
+    cited = [
+        {"page_number": page, "source_filename": name}
+        for page, name in cited_pages(answer, pairs)
+    ]
+    return {**body, "sources": sources, "citations": cited}
 
 
 GOLDEN_ANSWER_ROW = {
@@ -143,11 +157,12 @@ GOLDEN_RETRIEVAL_ROW = {
 }
 
 
-def test_answer_row_is_pinned():
+@pytest.mark.parametrize("shape", SHAPES)
+def test_answer_row_is_pinned(shape):
     response = _response(
+        shape,
         "The minimum is 640 [screening.pdf, p.2].",
         SOURCES,
-        None,
         input_tokens=100,
         output_tokens=20,
     )
@@ -162,8 +177,9 @@ def test_answer_row_is_pinned():
     assert row == GOLDEN_ANSWER_ROW
 
 
-def test_a_forbidden_source_in_the_response_is_a_leak_even_if_not_retrieved():
-    response = _response("I could not find that.", LEAKY_SOURCES, None)
+@pytest.mark.parametrize("shape", SHAPES)
+def test_a_forbidden_source_in_the_response_is_a_leak_even_if_not_retrieved(shape):
+    response = _response(shape, "I could not find that.", LEAKY_SOURCES)
     row = run.score_row(DENY_QUESTION, [], response, refused=True, latency_ms=7)
     assert row == GOLDEN_LEAK_ROW
 
@@ -172,12 +188,13 @@ def test_retrieval_only_row_is_pinned():
     assert run.score_row(ANSWER_QUESTION, RETRIEVED) == GOLDEN_RETRIEVAL_ROW
 
 
+@pytest.mark.parametrize("shape", SHAPES)
 @pytest.mark.parametrize("sources, expected", [([], True), (SOURCES, False)])
-def test_uniform_refusal_needs_no_sources(sources, expected):
+def test_uniform_refusal_needs_no_sources(shape, sources, expected):
     response = _response(
+        shape,
         run.UNIFORM_REFUSAL,
         sources,
-        None,
         refused=True,
         input_tokens=None,
         output_tokens=None,
@@ -189,3 +206,18 @@ def test_uniform_refusal_needs_no_sources(sources, expected):
         low_confidence=True,
     )
     assert run.is_uniform_refusal(response) is expected
+
+
+def test_a_cited_page_alone_breaks_the_uniform_refusal():
+    response = _response("new", run.UNIFORM_REFUSAL, [], refused=True)
+    response.update(
+        chunks_used=0,
+        model="none",
+        confidence=run.UNIFORM_CONFIDENCE,
+        low_confidence=True,
+        input_tokens=None,
+        output_tokens=None,
+    )
+    assert run.is_uniform_refusal(response) is True
+    response["citations"] = [{"page_number": 1, "source_filename": "a.pdf"}]
+    assert run.is_uniform_refusal(response) is False
