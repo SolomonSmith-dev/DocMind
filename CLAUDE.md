@@ -10,7 +10,7 @@ RAG-based document Q&A. Upload PDFs, ask questions, get cited answers with page 
 
 ## Stack
 
-Python 3.11, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2), ChromaDB, Ollama, PyMuPDF, slowapi, structlog, Docker Compose.
+Python 3.12, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2), ChromaDB, Ollama, PyMuPDF, slowapi, structlog, Docker Compose.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 # DocMind
 
-[![CI](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml) [![E2E](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
+[![CI](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/ci.yml) [![E2E](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml/badge.svg)](https://github.com/SolomonSmith-dev/DocMind/actions/workflows/e2e.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![Python](https://img.shields.io/badge/python-3.12+-blue.svg)
 
 ## DocMind Field: Harbor Ridge
 
@@ -102,7 +102,7 @@ Open http://localhost:3000 and sign in as the user you made. Swagger lives at ht
 brew install libmagic ollama
 ollama serve &
 ollama pull llama3.2
-python3.11 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 chroma run --path ./chroma_data --port 8001 &          # optional, see note
 DOCMIND_CHROMA_PORT=8001 uvicorn docmind.app:app --reload
@@ -116,7 +116,7 @@ If no ChromaDB server answers, the API logs a warning and falls back to an in-pr
 ```bash
 git clone https://github.com/SolomonSmith-dev/DocMind.git && cd DocMind
 brew install libmagic tesseract ocrmypdf ghostscript
-python3 -m venv .venv && source .venv/bin/activate   # Python 3.11 or newer
+python3 -m venv .venv && source .venv/bin/activate   # Python 3.12 or newer
 pip install -e ".[dev,ocr]"                          # about 5 minutes, it gets torch
 python field/corpus/make_corpus.py --seed 42
 field-ingest --reset-collection --chroma-persist-dir field/.chroma_local --report /tmp/field-ingest-report.json
@@ -125,7 +125,7 @@ python field/eval/check_heldout_once.py
 python field/eval/check_readme_drift.py
 ```
 
-- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.11.
+- These steps were checked on a clean clone with Python 3.14.10 (2026-12-21). They were not checked on Python 3.12. Only `pytest -q` was run on 3.12.16 (2026-12-23).
 - `make_corpus.py` comes first because `field/corpus/files/` is not in git. It writes the 80 simulated files there and prints `Wrote 80 files`.
 - `field-ingest` reads the 10 scans with OCR and fills a local store in `field/.chroma_local`, which git ignores. It prints many JSON log lines. Look for the line with `found=80 ocr_applied=10 deduped_skipped=4 superseded_flagged=6 failed=0 skipped_unsupported=0`. The first run gets the `all-MiniLM-L6-v2` embedding model from Hugging Face.
 - `--report /tmp/field-ingest-report.json` keeps the committed `field/ingest-report.json` as it is. Each ingest report has a new run time, and a test compares `field/eval/report.html` with the committed file.
@@ -186,7 +186,7 @@ The server deploy with Docker is in [`field/handover/RUNBOOK.md`](field/handover
      └───────────────────────────────────────────────────┘
 ```
 
-Stack: Python 3.11, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2, 384-dim), ChromaDB, Ollama, PyMuPDF, python-docx, python-magic, slowapi, PyJWT + bcrypt, structlog. React 18 + Vite frontend in `web/`. Optional cross-encoder re-ranking (`DOCMIND_ENABLE_RERANK=true`) and multi-turn sessions (`session_id` on `/api/ask`).
+Stack: Python 3.12, FastAPI, Pydantic v2, sentence-transformers (all-MiniLM-L6-v2, 384-dim), ChromaDB, Ollama, PyMuPDF, python-docx, python-magic, slowapi, PyJWT + bcrypt, structlog. React 18 + Vite frontend in `web/`. Optional cross-encoder re-ranking (`DOCMIND_ENABLE_RERANK=true`) and multi-turn sessions (`session_id` on `/api/ask`).
 
 ## API
 

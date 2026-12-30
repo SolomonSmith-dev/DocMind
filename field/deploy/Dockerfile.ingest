@@ -1,6 +1,6 @@
 # One-off image: builds the corpus and runs the batch ingest with OCR.
 # The standing api image has no OCR tools. Build context: the repo root.
-FROM python:3.11.18-slim
+FROM python:3.12.16-slim
 
 WORKDIR /app
 
