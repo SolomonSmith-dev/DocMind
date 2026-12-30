@@ -23,6 +23,7 @@ PROBE_PASSWORD = "probe-password-SENTINEL"
 TOKEN = "access-token-SENTINEL"
 REFUSAL = {
     "answer": UNIFORM_REFUSAL_TEXT,
+    "sources": [],
     "citations": [],
     "chunks_used": 0,
     "refused": True,
@@ -159,6 +160,7 @@ def test_doctor_acl_smoke_fails_if_refusal_not_uniform(net, capsys):
     bad_replies = [
         {**REFUSAL, "answer": leak},
         {**REFUSAL, "citations": [{"page_number": 1}]},
+        {**REFUSAL, "sources": [{"page_number": 1}]},
         {**REFUSAL, "chunks_used": 3},
         {**REFUSAL, "refused": False},
     ]

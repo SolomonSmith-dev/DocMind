@@ -6,8 +6,7 @@ Provides:
   (local HS256, or Keycloak RS256 via field.oidc in field mode)
 - get_current_user_id(): wrapper returning only the subject
 
-User store: in-memory dict for this iteration. Production deployments
-should replace this with a database-backed user table.
+Users live in SQLite (docmind.users); `docmind create-user` adds one.
 
 Token format: HS256 JWT with {"sub": username, "exp": expiry}.
 """
@@ -16,7 +15,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-import bcrypt
 import jwt
 import structlog
 from fastapi import Depends, HTTPException, Request, status
@@ -26,32 +24,6 @@ from jwt.exceptions import InvalidTokenError
 logger = structlog.get_logger()
 
 _bearer = HTTPBearer()
-
-
-def build_users(admin_password: str, demo_password: str) -> dict[str, bytes]:
-    """Hash configured plaintext passwords and return the users dict.
-
-    Called once at app startup; result stored in app.state.users.
-    Only adds a user if the password is non-empty, so unconfigured
-    accounts are simply absent (no login possible).
-    """
-    users: dict[str, bytes] = {}
-    if admin_password:
-        users["admin"] = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt())
-    if demo_password:
-        users["demo"] = bcrypt.hashpw(demo_password.encode(), bcrypt.gensalt())
-    return users
-
-
-def _verify_password(plain: str, hashed: bytes) -> bool:
-    return bcrypt.checkpw(plain.encode(), hashed)
-
-
-def authenticate_user(username: str, password: str, users: dict[str, bytes]) -> bool:
-    hashed = users.get(username)
-    if hashed is None:
-        return False
-    return _verify_password(password, hashed)
 
 
 def create_access_token(

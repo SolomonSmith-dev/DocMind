@@ -28,15 +28,14 @@ def client(tmp_path):
     app.state.settings.upload_rate_limit = "10000/minute"
     app.state.settings.ask_rate_limit = "10000/minute"
     # Reset state between tests
-    document_store._documents = {}
-    document_store._ingested = {}
+    document_store.reset()
     reset_client()
     # Reset module-level rate limiter storage to prevent cross-test 429s
     ask_router.limiter._storage.reset()
     auth_router.limiter._storage.reset()
     upload_router.limiter._storage.reset()
     # Reset session store to prevent cross-test session bleed
-    session_store._sessions = {}
+    session_store.reset()
     # Generate a test JWT so all protected endpoints work without extra headers.
     test_token = create_access_token(
         subject="test-user",

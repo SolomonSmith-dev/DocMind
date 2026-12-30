@@ -22,8 +22,8 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export default function Login({ authConfig, startupError, onLogin }: Props) {
-  const [username, setUsername] = useState("demo");
-  const [password, setPassword] = useState("demo1234");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

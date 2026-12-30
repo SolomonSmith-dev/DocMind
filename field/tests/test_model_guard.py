@@ -24,7 +24,7 @@ from field.llm_anthropic import MAX_TOKENS
 from field.model_guard import SyntheticCorpusGuardError, assert_synthetic_corpus_allowed
 from field.tests._ingest_fixtures import FIELD_COLLECTION
 from field.tests.test_refusal_and_versions import (
-    FIXED,
+    FIXED_BODY,
     PET_V2,
     _body,
     _chunk,
@@ -196,10 +196,8 @@ def test_anthropic_backend_boot_exits_nonzero_on_guard_failure_regardless_of_fie
     env = {
         **mock_jwks_server.env(),
         "DOCMIND_MODEL_BACKEND": "anthropic",
-        # Real secrets, so the insecure-defaults check never stops the boot.
+        # A real secret, so the insecure-defaults check never stops the boot.
         "DOCMIND_JWT_SECRET_KEY": "t10-test-secret-" * 3,
-        "DOCMIND_ADMIN_PASSWORD": "t10-admin-password",
-        "DOCMIND_DEMO_PASSWORD": "t10-demo-password",
     }
     for name, value in env.items():
         monkeypatch.setenv(name, value)
@@ -283,7 +281,7 @@ def test_anthropic_uses_api_key_from_settings_without_os_environ(
     # A refusal from the model: the one fixed payload, with no token counts.
     _fake_anthropic(monkeypatch, "REFUSE: not in the documents")
     refusal = _body(field_test_client.post("/api/ask", json=ASK, headers=headers))
-    assert refusal == FIXED
+    assert refusal == FIXED_BODY
 
 
 def test_ollama_backend_works_without_anthropic_installed(monkeypatch, tmp_path):

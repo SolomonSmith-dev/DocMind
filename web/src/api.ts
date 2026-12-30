@@ -118,16 +118,24 @@ export async function listDocuments(): Promise<DocumentInfo[]> {
   return res.json();
 }
 
-export interface Citation {
+// A chunk the search returned: the evidence the model was given.
+export interface Source {
   page_number: number;
   source_filename: string;
   text_snippet: string;
   page_label?: string | null;
 }
 
+// A page the answer text names. The file name is "" when no Source has that page.
+export interface CitedPage {
+  page_number: number;
+  source_filename: string;
+}
+
 export interface AskResult {
   answer: string;
-  citations: Citation[];
+  sources: Source[];
+  citations: CitedPage[];
   model: string;
   chunks_used: number;
   confidence: number;

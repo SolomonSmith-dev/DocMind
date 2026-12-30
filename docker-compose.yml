@@ -6,10 +6,10 @@ services:
     env_file:
       - .env
     volumes:
-      # A named volume keeps the image's owner (docmind, uid 1000). A host
-      # folder would be owned by root or by the host user, and the api could
-      # not write to it.
-      - uploads_data:/app/data/uploads
+      # docmind.db (the users) lives in /app/data. The uploads bind mount below
+      # still shadows /app/data/uploads.
+      - docmind_data:/app/data
+      - ./data/uploads:/app/data/uploads
     depends_on:
       chromadb:
         condition: service_healthy
@@ -48,6 +48,6 @@ services:
         condition: service_healthy
 
 volumes:
-  uploads_data:
+  docmind_data:
   chroma_data:
   ollama_data:

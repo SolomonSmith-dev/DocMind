@@ -76,6 +76,7 @@ def _sample_report(
         response = {
             "answer": f"{41 if n < wrong else 42} [{name}, p.1]",
             "model": "sample-model",
+            "sources": [],
             "citations": [],
             "chunks_used": 1,
             "input_tokens": 100 + n,
@@ -85,6 +86,7 @@ def _sample_report(
             response = {
                 "answer": run.UNIFORM_REFUSAL,
                 "model": "none",
+                "sources": [],
                 "citations": [],
                 "chunks_used": 0,
             }

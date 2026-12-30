@@ -24,6 +24,12 @@ from field.tests.test_leak_gate import _gate
 from field.tests.test_refusal_and_versions import _assert_refusal_uniformity
 
 FIRST_RUN = '{"split": "heldout"}\n'
+CONFIG = (
+    "class Settings:\n"
+    "    # the window\n"
+    "    session_window: int = 5\n"
+    "    upload_dir: str = 'data/uploads'\n"
+)
 
 
 def _sha(text: str) -> str:
@@ -87,7 +93,11 @@ def heldout_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _commit(
         repo,
         "frozen config",
-        {"field/eval/run.py": "RUN = 1\n", "src/docmind/core/chat.py": "CHAT = 1\n"},
+        {
+            "field/eval/citations.py": "CITES = 1\n",
+            "src/docmind/core/chat.py": "CHAT = 1\n",
+            "src/docmind/config.py": CONFIG,
+        },
     )
     _git(repo, "branch", "t12")
     _commit(repo, "held-out run", _heldout_files(FIRST_RUN))
@@ -132,9 +142,69 @@ def test_check_heldout_once_fails_on_frozen_tuning_commit_after_heldout(
     assert out.startswith("FAIL: 1 commits after the held-out commit")
     assert "frozen path" in out
 
-    _commit(repo, "tune the runner", {"field/eval/run.py": "RUN = 2\n"})
+    _commit(repo, "tune the citations", {"field/eval/citations.py": "CITES = 2\n"})
     code, out = _check(repo, capsys)
     assert code == 1 and out.startswith("FAIL: 2 commits after the held-out commit")
+
+
+def test_check_heldout_once_passes_when_the_api_runner_or_stores_change(
+    heldout_repo, capsys
+):
+    # The response shape, the stores and the runner are not frozen. The runner's
+    # scoring is pinned by test_eval_scoring_pin.py instead.
+    repo = heldout_repo
+    _commit(
+        repo,
+        "split sources and citations",
+        {
+            "field/eval/run.py": "RUN = 2\n",
+            "src/docmind/api/ask.py": "ASK = 2\n",
+            "src/docmind/api/query.py": "QUERY = 2\n",
+            "src/docmind/core/store.py": "STORE = 2\n",
+            "src/docmind/core/session.py": "SESSION = 2\n",
+            "src/docmind/core/auth.py": "AUTH = 2\n",
+        },
+    )
+    assert _check(repo, capsys) == (0, f"HELDOUT_ONCE_OK sha256={_sha(FIRST_RUN)}\n")
+
+
+def test_check_heldout_once_fails_when_a_frozen_setting_changes(heldout_repo, capsys):
+    repo = heldout_repo
+    _commit(
+        repo,
+        "widen the window",
+        {"src/docmind/config.py": CONFIG.replace("= 5", "= 9")},
+    )
+    code, out = _check(repo, capsys)
+    assert code == 1 and out.count("\n") == 1
+    assert out.startswith("FAIL: 1 frozen settings in src/docmind/config.py differ")
+    assert out.endswith("session_window\n")
+
+    # Removing a frozen setting is a change too.
+    _commit(
+        repo, "drop it", {"src/docmind/config.py": "class Settings:\n    x: int = 1\n"}
+    )
+    code, out = _check(repo, capsys)
+    assert code == 1 and "session_window" in out
+
+
+def test_check_heldout_once_passes_when_other_settings_or_comments_change(
+    heldout_repo, capsys
+):
+    repo = heldout_repo
+    changed = CONFIG.replace("# the window", "# how many turns").replace(
+        "upload_dir: str = 'data/uploads'",
+        "upload_dir: str = 'other'\n    new_field: int = 1",
+    )
+    _commit(repo, "other settings", {"src/docmind/config.py": changed})
+    assert _check(repo, capsys) == (0, f"HELDOUT_ONCE_OK sha256={_sha(FIRST_RUN)}\n")
+
+
+def test_every_frozen_setting_is_a_field_of_the_real_settings():
+    source = (REPO_ROOT / "src" / "docmind" / "config.py").read_text(encoding="utf-8")
+    assert set(check_heldout_once.frozen_settings(source)) == set(
+        check_heldout_once.FROZEN_SETTINGS
+    )
 
 
 def test_check_heldout_once_fails_on_second_heldout_commit(heldout_repo, capsys):
@@ -170,7 +240,7 @@ def test_check_heldout_once_fails_on_second_run_hidden_by_an_ours_merge(
 
     # A side branch with a tuning commit and no second run, merged with `main`.
     _git(repo, "checkout", "-q", "-B", "side", "main~1")
-    _commit(repo, "tune the runner", {"field/eval/run.py": "RUN = 2\n"})
+    _commit(repo, "tune the citations", {"field/eval/citations.py": "CITES = 2\n"})
     _git(repo, "merge", "-q", "--no-ff", "-m", "merge main", "main")
     code, out = _check(repo, capsys)
     assert code == 1 and out.startswith("FAIL: 1 commits after the held-out commit")

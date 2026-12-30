@@ -6,6 +6,7 @@ from slowapi.util import get_remote_address
 
 from docmind.core.auth import Principal, get_current_principal
 from docmind.core.chat import LLMUnavailableError, generate_answer
+from docmind.core.cited_pages import cited_pages
 from docmind.core.rerank import rerank
 from docmind.core.retrieval import (
     ChromaUnavailableError,
@@ -26,16 +27,28 @@ class AskRequest(BaseModel):
     session_id: str | None = None
 
 
-class CitationInfo(BaseModel):
+class SourceInfo(BaseModel):
+    """A chunk the search returned: the evidence the model was given."""
+
     page_number: int
     source_filename: str
     text_snippet: str
     page_label: str | None = None
 
 
+class CitedPage(BaseModel):
+    """A page the answer text names. The file name is "" when no Source has it."""
+
+    page_number: int
+    source_filename: str
+
+
 class AskResponse(BaseModel):
     answer: str
-    citations: list[CitationInfo]
+    # What the search returned, best rank first (ADR-0001).
+    sources: list[SourceInfo]
+    # What the answer says it used, read from the answer text.
+    citations: list[CitedPage]
     model: str
     chunks_used: int
     # Weighted confidence in [0, 1].
@@ -68,10 +81,12 @@ def ask_question(
     1. Retrieve relevant chunks via semantic search
     2. Build prompt with delimiter-wrapped context
     3. Send to Ollama LLM for answer synthesis
-    4. Return answer with page citations and confidence score
+    4. Return the answer with its Sources (the chunks searched), its
+       citations (the pages the answer text names) and a confidence score
 
     If Ollama is unavailable, returns retrieved chunks directly
-    instead of failing (graceful degradation). Field mode never does that:
+    instead of failing (graceful degradation): Sources, and no citations.
+    Field mode never does that:
     it gives HTTP 503. Its refusals all have one fixed shape (`refused`).
     The Anthropic backend also gives HTTP 503 when the corpus is not proven
     synthetic, in both modes.
@@ -110,6 +125,7 @@ def ask_question(
         from field.model_guard import SyntheticCorpusGuardError
 
         guard_errors = (SyntheticCorpusGuardError,)
+    unavailable: tuple[type[Exception], ...] = (LLMUnavailableError, *guard_errors)
 
     try:
         if anthropic_backend:
@@ -164,7 +180,7 @@ def ask_question(
             manifest_path=settings.corpus_manifest_path,
             collection_metadata=collection_metadata,
         )
-    except (LLMUnavailableError, *guard_errors) as exc:
+    except unavailable as exc:
         # A failed synthetic-corpus guard is logged. The client sees no cause.
         logger.warning("ask_model_unavailable", error=str(exc))
         raise HTTPException(
@@ -179,24 +195,35 @@ def ask_question(
         question_length=len(body.question),
         model=result.model,
         chunks_used=result.chunks_used,
-        citations=len(result.citations),
+        sources=len(result.citations),
         confidence=result.confidence,
         low_confidence=result.low_confidence,
     )
 
     # A MagicMock result (tests/test_session.py) has no real `refused`.
     refused = result.refused if isinstance(result.refused, bool) else False
+    sources = [
+        SourceInfo(
+            page_number=c.page_number,
+            source_filename=c.source_filename,
+            text_snippet=c.text_snippet,
+            page_label=c.page_label,
+        )
+        for c in result.citations
+    ]
+    # The fallback answer lists the chunks, so its "[Page 2, a.pdf]" tags are
+    # not the model citing anything. A refusal cites nothing either.
+    cited = (
+        []
+        if refused or result.model == "fallback"
+        else cited_pages(
+            result.answer, [(s.page_number, s.source_filename) for s in sources]
+        )
+    )
     return AskResponse(
         answer=result.answer,
-        citations=[
-            CitationInfo(
-                page_number=c.page_number,
-                source_filename=c.source_filename,
-                text_snippet=c.text_snippet,
-                page_label=c.page_label,
-            )
-            for c in result.citations
-        ],
+        sources=sources,
+        citations=[CitedPage(page_number=p, source_filename=f) for p, f in cited],
         model=result.model,
         chunks_used=result.chunks_used,
         confidence=result.confidence,

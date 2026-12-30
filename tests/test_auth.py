@@ -18,6 +18,7 @@ from docmind.core.auth import create_access_token
 from docmind.core.retrieval import reset_client
 from docmind.core.session import session_store
 from docmind.core.store import document_store
+from docmind.users import UserStore
 
 
 @pytest.fixture
@@ -29,10 +30,9 @@ def app_settings(tmp_path):
     app.state.settings.chroma_port = 0
     app.state.settings.upload_rate_limit = "10000/minute"
     app.state.settings.ask_rate_limit = "10000/minute"
-    document_store._documents = {}
-    document_store._ingested = {}
+    document_store.reset()
     reset_client()
-    session_store._sessions = {}
+    session_store.reset()
     auth_router.limiter._storage.reset()
     return app
 
@@ -47,6 +47,15 @@ def _token(app, username: str, expire_minutes: int = 60) -> str:
     )
 
 
+@pytest.fixture
+def users(app_settings, tmp_path):
+    """Two stored users, as `docmind create-user` makes them (ADR-0002)."""
+    store = UserStore(tmp_path / "docmind.db")
+    store.create("admin", "docmind-admin")
+    store.create("demo", "demo1234")
+
+
+@pytest.mark.usefixtures("users")
 class TestTokenEndpoint:
     def test_valid_credentials_return_token(self, app_settings):
         with TestClient(app_settings) as c:

@@ -195,8 +195,9 @@ def check_acl_smoke_deny(
     problems = []
     if reply.get("answer") != UNIFORM_REFUSAL_TEXT:
         problems.append("answer is not the uniform refusal")
-    if reply.get("citations") != []:
-        problems.append("citations is not empty")
+    for key in ("sources", "citations"):
+        if reply.get(key) != []:
+            problems.append(f"{key} is not empty")
     if reply.get("chunks_used") != 0:
         problems.append(f"chunks_used is {reply.get('chunks_used')}")
     if reply.get("refused") is not True:
