@@ -75,11 +75,11 @@ These come from review round 1 of pull request 59. They are not from `RESULTS.md
 - **DOCX size.** A DOCX file has no ZIP-bomb caps. XLSX has them.
 - **Empty JWT secret.** With field mode off, an empty `DOCMIND_JWT_SECRET_KEY` passes the boot check. Field mode does not use this key.
 
-These 3 come from review round 2. They are minor and not fixed.
+These 3 are minor and not fixed. The first 2 come from review round 2.
 
 - **Local redirect address in the realm.** The realm file allows `http://localhost:5173` as a redirect address for the `docmind-web` client. It is there for local development. Remove it before a real customer uses the realm.
 - **Sign-in with no group.** A Keycloak user with no group gets the sign-in page again, with no message. The api answers `403`. Add the user to a group (`RUNBOOK.md`, Step 5).
-- **Root in the default compose file.** In the field deploy the `api` and `ingest` containers run as user 1000. With `docker-compose.yml` (not the field file) the `api` container still runs as root, as on `main`.
+- **Default compose file.** The `api` image runs as user 1000 in both compose files. `docker-compose.yml` (not the field file) publishes Chroma on host port 8001 for local use. Do not open that port to a network.
 
 ## Not yet run live
 

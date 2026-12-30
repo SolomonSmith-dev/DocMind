@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: pip install ruff
       - run: ruff check src/ tests/ evals/ field/
       - run: ruff format --check src/ tests/ evals/ field/
@@ -26,10 +26,27 @@ jobs:
           fetch-depth: 0 # test_readme_drift.py diffs against origin/main
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: pip install ".[dev]"
       - run: pytest -v
       - run: python field/eval/check_readme_drift.py
+      # A bad gold page in the page-citation eval fails here. No model loads.
+      - run: python evals/page_citation.py --check-only
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # "npm run build" is tsc (types) and then vite build.
+      - run: npm run build
+        working-directory: web
 
   heldout-once:
     runs-on: ubuntu-latest
@@ -39,7 +56,7 @@ jobs:
           fetch-depth: 0 # check_heldout_once.py reads the full git history
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: pip install pyyaml
       - run: python field/eval/validate.py
       - run: python field/eval/check_heldout_once.py
@@ -50,55 +67,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: python -m pip install --upgrade "pip>=26.1" "setuptools>=84.1"
       - run: pip install ".[dev]"
-      - run: |
-          pip-audit \
-            --ignore-vuln CVE-2026-4539 \
-            --ignore-vuln CVE-2026-3219 \
-            --ignore-vuln PYSEC-2024-277 \
-            --ignore-vuln PYSEC-2025-146 \
-            --ignore-vuln PYSEC-2025-144 \
-            --ignore-vuln PYSEC-2025-147 \
-            --ignore-vuln PYSEC-2025-145 \
-            --ignore-vuln PYSEC-2026-102 \
-            --ignore-vuln PYSEC-2026-101 \
-            --ignore-vuln PYSEC-2025-210 \
-            --ignore-vuln PYSEC-2025-194 \
-            --ignore-vuln PYSEC-2025-196 \
-            --ignore-vuln PYSEC-2025-195 \
-            --ignore-vuln PYSEC-2025-193 \
-            --ignore-vuln PYSEC-2025-192 \
-            --ignore-vuln PYSEC-2026-139 \
-            --ignore-vuln PYSEC-2025-191 \
-            --ignore-vuln PYSEC-2025-197 \
-            --ignore-vuln PYSEC-2025-189 \
-            --ignore-vuln PYSEC-2025-190 \
-            --ignore-vuln PYSEC-2025-211 \
-            --ignore-vuln PYSEC-2025-212 \
-            --ignore-vuln PYSEC-2025-215 \
-            --ignore-vuln PYSEC-2025-213 \
-            --ignore-vuln PYSEC-2025-214 \
-            --ignore-vuln PYSEC-2025-217 \
-            --ignore-vuln PYSEC-2025-218 \
-            --ignore-vuln PYSEC-2025-216 \
-            --ignore-vuln PYSEC-2025-183 \
-            --ignore-vuln PYSEC-2026-311 \
-            --ignore-vuln PYSEC-2026-3813 \
-            --ignore-vuln PYSEC-2026-3814 \
-            --ignore-vuln PYSEC-2026-3815 \
-            --ignore-vuln PYSEC-2026-4403 \
-            --ignore-vuln PYSEC-2026-4404 \
-            --ignore-vuln PYSEC-2026-4405 \
-            --ignore-vuln PYSEC-2026-4406
-          # PYSEC-2026-4403/4404/4405/4406: orjson 3.13.0 (via chromadb; latest release, no fix version)
-          #   Ignored 2026-12-16 so the security check can pass again. Remove when orjson ships a fix.
-          # Unfixable CVEs (no patched releases as of 2026-05-20):
-          # PYSEC-2025-183: PyJWT 2.12.1 (latest) -- no fix version available
-          # PYSEC-2024-277: joblib (via sentence-transformers)
-          # PYSEC-2025-14x/PYSEC-2026-10x: ollama Python client
-          # PYSEC-2025-18x/19x/2xx + PYSEC-2026-139: torch (via sentence-transformers)
-          # PYSEC-2025-21x: transformers (via sentence-transformers)
-          # PYSEC-2026-311/3813/3814/3815: chromadb 1.5.9 (latest) -- no fix version as of 2026-11-03
-          #   (Chroma server auth/RBAC and code-injection issues; re-check when chromadb > 1.5.9 ships)
+      - name: pip-audit
+        run: |
+          # Each ID below is an advisory with no fixed release, so a bump cannot
+          # clear it. Checked 2026-12-23: every other advisory is gone. When a
+          # fix ships, remove the ID. tests/test_repo_hygiene.py fails an ID
+          # with no reason.
+          ignores=(
+            PYSEC-2026-311   # chromadb 1.5.9, Chroma server: code injection with no sign-in, through trust_remote_code. No fixed release. The field compose file publishes no Chroma port. docker-compose.yml publishes 8001: keep it closed to the network.
+            PYSEC-2026-3813  # chromadb 1.5.9, Chroma server: no tenant check for a signed-in user. No fixed release. The field deploy sets no Chroma auth and uses one tenant.
+            PYSEC-2026-3814  # chromadb 1.5.9, Chroma server: code injection with the UPDATE_COLLECTION permission. No fixed release. Same limits as PYSEC-2026-311.
+            PYSEC-2026-3815  # chromadb 1.5.9, SimpleRBACAuthorizationProvider: no tenant check. No fixed release. The app does not use that provider.
+            PYSEC-2026-4403  # orjson 3.13.0, a dependency of chromadb. No fixed release. The app code does not call orjson.
+            PYSEC-2026-4404  # orjson 3.13.0, a dependency of chromadb: dumps of a list or tuple. No fixed release. The app code does not call orjson.
+            PYSEC-2026-4405  # orjson 3.13.0, a dependency of chromadb: loads of a released memoryview. No fixed release. The app code does not call orjson.
+            PYSEC-2026-4406  # orjson 3.13.0, a dependency of chromadb. No fixed release. The app code does not call orjson.
+          )
+          args=()
+          for id in "${ignores[@]}"; do args+=(--ignore-vuln "$id"); done
+          pip-audit "${args[@]}"
