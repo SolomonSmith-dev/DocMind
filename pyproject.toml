@@ -35,7 +35,7 @@ dev = [
     "ruff>=0.3",
     "pip-audit>=2.7",
 ]
-ocr = ["ocrmypdf==17.15.1"]
+ocr = ["ocrmypdf==17.16.0"]
 anthropic = ["anthropic"]
 
 [project.scripts]
